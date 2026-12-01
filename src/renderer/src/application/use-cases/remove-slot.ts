@@ -12,4 +12,3 @@ export async function removeSlot(
   await mediaPlayer.dispose(id.value)
   return nextStage
 }
-

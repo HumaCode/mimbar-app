@@ -15,4 +15,3 @@ export function setSlotVolume(
   audioEngine.setSlotVolume(id.value, volume.value)
   return nextStage
 }
-

@@ -22,4 +22,3 @@ export function stepPdfPage(stage: Stage, slotId: string, delta: -1 | 1): Stage 
 
   return stage.setSlotPdfPage(id, nextPage)
 }
-

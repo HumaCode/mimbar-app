@@ -5,4 +5,3 @@ export interface FilePickerPort {
   pickMedia(): Promise<MediaSource | null>
   pickAudio(): Promise<AudioTrack | null>
 }
-

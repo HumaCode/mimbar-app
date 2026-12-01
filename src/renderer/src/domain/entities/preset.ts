@@ -28,4 +28,3 @@ export interface Preset {
     loop: boolean
   }
 }
-

@@ -44,4 +44,3 @@ export class UnsupportedMediaTypeError extends DomainError {
     super('UNSUPPORTED_MEDIA_TYPE', `Format file "${fileName}" tidak didukung.`)
   }
 }
-

@@ -51,4 +51,3 @@ export function setAudioLoop(stage: Stage, loop: boolean, audioEngine: AudioEngi
   audioEngine.setChannelLoop?.(loop)
   return nextStage
 }
-

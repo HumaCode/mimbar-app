@@ -10,4 +10,3 @@ export async function closeOutput(stage: Stage, outputWindow: OutputWindowPort):
   await outputWindow.close()
   return stage.closeOutput()
 }
-

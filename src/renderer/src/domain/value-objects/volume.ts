@@ -28,4 +28,3 @@ export class Volume {
     return this.value === other.value
   }
 }
-

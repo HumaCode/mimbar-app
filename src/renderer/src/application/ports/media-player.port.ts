@@ -6,4 +6,3 @@ export interface MediaPlayerPort {
   pause(slotId: string): Promise<void> | void
   dispose(slotId: string): Promise<void> | void
 }
-

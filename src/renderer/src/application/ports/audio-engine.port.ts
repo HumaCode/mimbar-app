@@ -8,4 +8,3 @@ export interface AudioEnginePort {
   pauseChannel(): void
   setChannelLoop?(loop: boolean): void
 }
-

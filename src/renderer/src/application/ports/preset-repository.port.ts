@@ -6,4 +6,3 @@ export interface PresetRepositoryPort {
   load(id: string): Promise<Preset | null>
   remove(id: string): Promise<void>
 }
-

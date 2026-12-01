@@ -16,4 +16,3 @@ describe('Volume', () => {
     expect(Volume.create(50).toNormalized()).toBe(0.5)
   })
 })
-

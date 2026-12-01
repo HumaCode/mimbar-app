@@ -64,4 +64,3 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
     layout: layoutCalculator.calculate(stage.activeSlots),
   }
 }
-

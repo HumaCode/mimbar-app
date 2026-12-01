@@ -38,4 +38,3 @@ describe('Slot & MediaSource', () => {
     )
   })
 })
-

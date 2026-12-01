@@ -44,4 +44,3 @@ export class ColumnsLayoutCalculator implements LayoutCalculator {
     }
   }
 }
-

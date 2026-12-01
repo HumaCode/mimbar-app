@@ -1,0 +1,78 @@
+import { basename, extname } from 'node:path'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { IPC_CHANNELS, type PickedAudioResult, type PickedMediaResult } from '@shared/ipc-contract'
+import { mediaPathRegistry } from '../infrastructure/media-protocol'
+
+const PDF_EXTENSIONS = new Set(['.pdf'])
+const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg'])
+
+function detectMediaType(filePath: string): 'video' | 'image' | 'pdf' {
+  const ext = extname(filePath).toLowerCase()
+  if (PDF_EXTENSIONS.has(ext)) return 'pdf'
+  if (IMAGE_EXTENSIONS.has(ext)) return 'image'
+  return 'video'
+}
+
+export function registerDialogHandlers(): void {
+  ipcMain.handle(IPC_CHANNELS.DIALOG_PICK_MEDIA, async (): Promise<PickedMediaResult | null> => {
+    const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const result = await dialog.showOpenDialog(parentWindow, {
+      title: 'Pilih Materi (PDF, Gambar, atau Video)',
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'Semua Materi',
+          extensions: [
+            'pdf',
+            'png',
+            'jpg',
+            'jpeg',
+            'webp',
+            'gif',
+            'bmp',
+            'mp4',
+            'webm',
+            'mov',
+            'mkv',
+            'm4v',
+          ],
+        },
+        { name: 'Dokumen PDF', extensions: ['pdf'] },
+        { name: 'Gambar', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] },
+        { name: 'Video', extensions: ['mp4', 'webm', 'mov', 'mkv', 'm4v'] },
+      ],
+    })
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return null
+    }
+
+    const filePath = result.filePaths[0]
+    const location = mediaPathRegistry.authorize(filePath)
+    return {
+      fileName: basename(filePath),
+      location,
+      mediaType: detectMediaType(filePath),
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.DIALOG_PICK_AUDIO, async (): Promise<PickedAudioResult | null> => {
+    const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const result = await dialog.showOpenDialog(parentWindow, {
+      title: 'Pilih Musik Latar',
+      properties: ['openFile'],
+      filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'] }],
+    })
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return null
+    }
+
+    const filePath = result.filePaths[0]
+    const location = mediaPathRegistry.authorize(filePath)
+    return {
+      fileName: basename(filePath),
+      location,
+    }
+  })
+}
