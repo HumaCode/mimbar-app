@@ -3,6 +3,12 @@ import { MediaSource } from '../value-objects/media-source'
 import { SlotId } from '../value-objects/slot-id'
 import { Volume } from '../value-objects/volume'
 
+export type SlotRotation = 0 | 90 | 180 | 270
+export type SlotFitMode = 'page' | 'width'
+
+export const MIN_SLOT_ZOOM = 0.5
+export const MAX_SLOT_ZOOM = 3
+
 export interface SlotProps {
   id: SlotId
   name: string
@@ -10,6 +16,9 @@ export interface SlotProps {
   volume?: Volume
   media?: MediaSource
   page?: number
+  zoom?: number
+  rotation?: SlotRotation
+  fitMode?: SlotFitMode
   audioDeviceId?: string
 }
 
@@ -20,6 +29,9 @@ export class Slot {
   readonly volume: Volume
   readonly media?: MediaSource
   readonly page: number
+  readonly zoom: number
+  readonly rotation: SlotRotation
+  readonly fitMode: SlotFitMode
   readonly audioDeviceId?: string
 
   private constructor(
@@ -34,6 +46,9 @@ export class Slot {
     this.volume = props.volume
     this.media = props.media
     this.page = props.page
+    this.zoom = props.zoom
+    this.rotation = props.rotation
+    this.fitMode = props.fitMode
     this.audioDeviceId = props.audioDeviceId
   }
 
@@ -53,6 +68,10 @@ export class Slot {
       throw new InvalidPdfPageError(page, totalPages)
     }
 
+    const zoom = clampZoom(props.zoom ?? 1)
+    const rotation = normalizeRotation(props.rotation ?? 0)
+    const fitMode = props.fitMode ?? 'page'
+
     return new Slot({
       id: props.id,
       name: trimmedName,
@@ -60,20 +79,15 @@ export class Slot {
       volume: props.volume ?? Volume.default(),
       media: props.media,
       page,
+      zoom,
+      rotation,
+      fitMode,
       audioDeviceId: props.audioDeviceId,
     })
   }
 
   rename(newName: string): Slot {
-    return Slot.create({
-      id: this.id,
-      name: newName,
-      active: this.active,
-      volume: this.volume,
-      media: this.media,
-      page: this.page,
-      audioDeviceId: this.audioDeviceId,
-    })
+    return this.clone({ name: newName })
   }
 
   toggle(): Slot {
@@ -81,62 +95,46 @@ export class Slot {
   }
 
   setActive(active: boolean): Slot {
-    return new Slot({
-      id: this.id,
-      name: this.name,
-      active,
-      volume: this.volume,
-      media: this.media,
-      page: this.page,
-      audioDeviceId: this.audioDeviceId,
-    })
+    return this.clone({ active })
   }
 
   setVolume(volume: Volume): Slot {
-    return new Slot({
-      id: this.id,
-      name: this.name,
-      active: this.active,
-      volume,
-      media: this.media,
-      page: this.page,
-      audioDeviceId: this.audioDeviceId,
-    })
+    return this.clone({ volume })
   }
 
   setAudioDeviceId(audioDeviceId?: string): Slot {
-    return new Slot({
-      id: this.id,
-      name: this.name,
-      active: this.active,
-      volume: this.volume,
-      media: this.media,
-      page: this.page,
-      audioDeviceId: audioDeviceId || undefined,
-    })
+    return this.clone({ audioDeviceId: audioDeviceId || undefined })
+  }
+
+  setZoom(zoom: number): Slot {
+    return this.clone({ zoom: clampZoom(zoom) })
+  }
+
+  rotateClockwise(): Slot {
+    const next = ((this.rotation + 90) % 360) as SlotRotation
+    return this.clone({ rotation: next })
+  }
+
+  setFitMode(fitMode: SlotFitMode): Slot {
+    return this.clone({ fitMode })
+  }
+
+  resetView(): Slot {
+    return this.clone({ zoom: 1, rotation: 0, fitMode: 'page' })
   }
 
   assignMedia(media: MediaSource): Slot {
-    return Slot.create({
-      id: this.id,
-      name: this.name,
-      active: this.active,
-      volume: this.volume,
-      media,
-      page: 1,
-      audioDeviceId: this.audioDeviceId,
-    })
+    return this.clone({ media, page: 1, zoom: 1, rotation: 0, fitMode: 'page' })
   }
 
   clearMedia(): Slot {
-    return new Slot({
-      id: this.id,
-      name: this.name,
+    return this.clone({
       active: false,
-      volume: this.volume,
       media: undefined,
       page: 1,
-      audioDeviceId: this.audioDeviceId,
+      zoom: 1,
+      rotation: 0,
+      fitMode: 'page',
     })
   }
 
@@ -148,15 +146,7 @@ export class Slot {
     if (totalPages !== undefined && page > totalPages) {
       throw new InvalidPdfPageError(page, totalPages)
     }
-    return new Slot({
-      id: this.id,
-      name: this.name,
-      active: this.active,
-      volume: this.volume,
-      media: this.media,
-      page,
-      audioDeviceId: this.audioDeviceId,
-    })
+    return this.clone({ page })
   }
 
   updateMediaTotalPages(totalPages: number): Slot {
@@ -165,14 +155,35 @@ export class Slot {
     }
     const updatedMedia = this.media.withTotalPages(totalPages)
     const clampedPage = Math.min(this.page, updatedMedia.totalPages ?? this.page)
-    return new Slot({
-      id: this.id,
-      name: this.name,
-      active: this.active,
-      volume: this.volume,
-      media: updatedMedia,
-      page: clampedPage,
-      audioDeviceId: this.audioDeviceId,
+    return this.clone({ media: updatedMedia, page: clampedPage })
+  }
+
+  private clone(overrides: Partial<SlotProps>): Slot {
+    return Slot.create({
+      id: overrides.id ?? this.id,
+      name: overrides.name ?? this.name,
+      active: overrides.active ?? this.active,
+      volume: overrides.volume ?? this.volume,
+      media: 'media' in overrides ? overrides.media : this.media,
+      page: overrides.page ?? this.page,
+      zoom: overrides.zoom ?? this.zoom,
+      rotation: overrides.rotation ?? this.rotation,
+      fitMode: overrides.fitMode ?? this.fitMode,
+      audioDeviceId: 'audioDeviceId' in overrides ? overrides.audioDeviceId : this.audioDeviceId,
     })
   }
+}
+
+function clampZoom(raw: number): number {
+  if (!Number.isFinite(raw)) return 1
+  const rounded = Math.round(raw * 100) / 100
+  return Math.min(MAX_SLOT_ZOOM, Math.max(MIN_SLOT_ZOOM, rounded))
+}
+
+function normalizeRotation(raw: number): SlotRotation {
+  const normalized = (((Math.round(raw / 90) * 90) % 360) + 360) % 360
+  if (normalized === 90 || normalized === 180 || normalized === 270) {
+    return normalized
+  }
+  return 0
 }

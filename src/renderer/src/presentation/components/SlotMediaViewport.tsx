@@ -28,7 +28,6 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
   const mediaError =
     media && mediaErrorState?.location === media.location ? mediaErrorState.message : null
 
-  // Pantau ukuran kontainer agar render PDF tajam di preview maupun output
   useEffect(() => {
     const el = containerRef.current
     if (!el || media?.type !== 'pdf') return
@@ -47,7 +46,6 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     return () => observer.disconnect()
   }, [media?.type])
 
-  // Render halaman PDF via PdfRenderer
   useEffect(() => {
     if (media?.type !== 'pdf' || !canvasRef.current) return
     if (containerSize.width <= 0 || containerSize.height <= 0) return
@@ -60,6 +58,9 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
         canvas: canvasRef.current,
         maxWidth: containerSize.width,
         maxHeight: containerSize.height,
+        zoom: slot.zoom,
+        rotation: slot.rotation,
+        fitMode: slot.fitMode,
       })
       .then(({ totalPages }) => {
         if (!cancelled) {
@@ -88,11 +89,13 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     media?.type,
     pdfRenderer,
     setSlotPdfTotalPages,
+    slot.fitMode,
     slot.id,
     slot.page,
+    slot.rotation,
+    slot.zoom,
   ])
 
-  // Daftarkan elemen video ke HtmlMediaPlayer pada mode output
   useEffect(() => {
     if (mode !== 'output' || media?.type !== 'video') return
     const videoEl = videoRef.current
@@ -101,7 +104,7 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     mediaPlayer.registerVideoElement(slot.id, videoEl)
     if (slot.active) {
       void mediaPlayer.play(slot.id).catch(() => {
-        // Autoplay bisa tertunda jika belum ada interaksi; tombol output sudah memicu interaksi
+        // Autoplay bisa tertunda jika belum ada interaksi
       })
     } else {
       mediaPlayer.pause(slot.id)
@@ -129,24 +132,43 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     )
   }
 
+  const isScrollable = slot.zoom > 1 || slot.fitMode === 'width'
+
   if (media.type === 'pdf') {
     return (
       <div
         ref={containerRef}
-        className="flex h-full w-full items-center justify-center overflow-hidden"
+        className={`flex h-full w-full ${
+          isScrollable
+            ? 'items-start justify-center overflow-auto'
+            : 'items-center justify-center overflow-hidden'
+        }`}
       >
-        <canvas ref={canvasRef} className="max-h-full max-w-full rounded shadow-xs" />
+        <canvas ref={canvasRef} className="shrink-0 rounded shadow-xs" />
       </div>
     )
   }
 
+  const mediaTransform =
+    slot.zoom !== 1 || slot.rotation !== 0
+      ? {
+          transform: `scale(${slot.zoom}) rotate(${slot.rotation}deg)`,
+          transformOrigin: 'center center',
+        }
+      : undefined
+
   if (media.type === 'image') {
     return (
-      <div className="flex h-full w-full items-center justify-center overflow-hidden">
+      <div
+        className={`flex h-full w-full items-center justify-center ${
+          isScrollable ? 'overflow-auto' : 'overflow-hidden'
+        }`}
+      >
         <img
           src={media.location}
           alt={slot.name}
-          className="max-h-full max-w-full object-contain"
+          style={mediaTransform}
+          className="max-h-full max-w-full object-contain transition-transform duration-150"
           onError={() =>
             setMediaErrorState({
               location: media.location,
@@ -167,7 +189,8 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
         muted={mode === 'preview'}
         playsInline
         preload="metadata"
-        className="max-h-full max-w-full object-contain"
+        style={mediaTransform}
+        className="max-h-full max-w-full object-contain transition-transform duration-150"
         onError={() =>
           setMediaErrorState({
             location: media.location,

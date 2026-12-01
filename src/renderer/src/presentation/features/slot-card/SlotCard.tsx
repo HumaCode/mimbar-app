@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SlotDto } from '../../../application/dto/stage.dto'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
+import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
 import { useStageStore } from '../../store/stage.store'
 
 interface SlotCardProps {
@@ -20,7 +21,6 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   const setSlotVolume = useStageStore((state) => state.setSlotVolume)
   const assignMedia = useStageStore((state) => state.assignMedia)
   const removeSlot = useStageStore((state) => state.removeSlot)
-  const stepPdfPage = useStageStore((state) => state.stepPdfPage)
 
   const startEditing = () => {
     setDraftName(slot.name)
@@ -38,9 +38,6 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
       renameSlot(slot.id, trimmed)
     }
   }
-
-  const totalPages = slot.media?.totalPages
-  const isPdf = slot.media?.type === 'pdf'
 
   return (
     <article
@@ -123,35 +120,14 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
         <SlotMediaViewport slot={slot} mode="preview" />
       </div>
 
-      {/* Info file & navigasi halaman PDF */}
-      <div className="mt-2.5 flex min-h-7 items-center justify-between gap-2 text-xs text-[var(--mimbar-text-muted)]">
-        <span className="truncate" title={slot.media?.fileName}>
+      {/* Info file & toolbar kontrol viewer (zoom, putar, fit, halaman PDF) */}
+      <div className="mt-2.5 text-xs text-[var(--mimbar-text-muted)]">
+        <p className="truncate" title={slot.media?.fileName}>
           {slot.media ? slot.media.fileName : 'Belum ada file'}
-        </span>
-
-        {isPdf && (
-          <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              aria-label="Halaman PDF sebelumnya"
-              disabled={slot.page <= 1}
-              onClick={() => stepPdfPage(slot.id, -1)}
-              className="rounded border border-[var(--mimbar-border)] px-2 py-0.5 text-xs font-medium text-[var(--mimbar-text)] disabled:opacity-40"
-            >
-              ‹
-            </button>
-            <span className="min-w-14 text-center tabular-nums">
-              {totalPages ? `${slot.page} / ${totalPages}` : `Hal ${slot.page}`}
-            </span>
-            <button
-              type="button"
-              aria-label="Halaman PDF berikutnya"
-              disabled={totalPages !== undefined && slot.page >= totalPages}
-              onClick={() => stepPdfPage(slot.id, 1)}
-              className="rounded border border-[var(--mimbar-border)] px-2 py-0.5 text-xs font-medium text-[var(--mimbar-text)] disabled:opacity-40"
-            >
-              ›
-            </button>
+        </p>
+        {slot.media && (
+          <div className="mt-2">
+            <SlotViewerToolbar slot={slot} />
           </div>
         )}
       </div>

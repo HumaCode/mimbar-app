@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
+import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
 import { useStageStore } from '../../store/stage.store'
 
 export function OutputView() {
@@ -7,7 +8,6 @@ export function OutputView() {
   const dto = useStageStore((state) => state.dto)
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const toggleSlot = useStageStore((state) => state.toggleSlot)
-  const stepPdfPage = useStageStore((state) => state.stepPdfPage)
   const toggleAudioPlayback = useStageStore((state) => state.toggleAudioPlayback)
   const closeOutput = useStageStore((state) => state.closeOutput)
 
@@ -63,38 +63,13 @@ export function OutputView() {
               >
                 <SlotMediaViewport slot={slot} mode="output" />
 
-                {/* Zona hover pojok kiri atas untuk label slot & navigasi PDF */}
+                {/* Zona hover pojok kiri atas untuk label slot & kontrol viewer */}
                 <div className="group/corner absolute top-0 left-0 z-10 p-3">
-                  <div className="flex items-center gap-2 rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1 text-xs font-medium text-[var(--mimbar-text)] opacity-0 shadow-xs backdrop-blur-xs transition-opacity duration-200 group-hover/corner:opacity-100">
-                    <span>{slot.name}</span>
-                    {slot.media?.type === 'pdf' && (
-                      <div className="ml-1 flex items-center gap-1 border-l border-[var(--mimbar-border)] pl-2">
-                        <button
-                          type="button"
-                          aria-label={`Halaman sebelumnya ${slot.name}`}
-                          disabled={slot.page <= 1}
-                          onClick={() => stepPdfPage(slot.id, -1)}
-                          className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
-                        >
-                          ‹
-                        </button>
-                        <span className="tabular-nums">
-                          {slot.media.totalPages
-                            ? `${slot.page}/${slot.media.totalPages}`
-                            : `Hal ${slot.page}`}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={`Halaman berikutnya ${slot.name}`}
-                          disabled={
-                            slot.media.totalPages !== undefined &&
-                            slot.page >= slot.media.totalPages
-                          }
-                          onClick={() => stepPdfPage(slot.id, 1)}
-                          className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
-                        >
-                          ›
-                        </button>
+                  <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover/corner:opacity-100">
+                    <span className="font-semibold">{slot.name}</span>
+                    {slot.media && (
+                      <div className="border-l border-[var(--mimbar-border)] pl-2">
+                        <SlotViewerToolbar slot={slot} compact />
                       </div>
                     )}
                   </div>

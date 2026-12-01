@@ -1,3 +1,4 @@
+import type { SlotFitMode, SlotRotation } from '../../domain/entities/slot'
 import type { Stage } from '../../domain/entities/stage'
 import type {
   LayoutCalculator,
@@ -19,6 +20,9 @@ export interface SlotDto {
   active: boolean
   volume: number
   page: number
+  zoom: number
+  rotation: SlotRotation
+  fitMode: SlotFitMode
   audioDeviceId?: string
   media?: MediaSourceDto
 }
@@ -55,6 +59,9 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
       active: slot.active,
       volume: slot.volume.value,
       page: slot.page,
+      zoom: slot.zoom,
+      rotation: slot.rotation,
+      fitMode: slot.fitMode,
       audioDeviceId: slot.audioDeviceId,
       media: slot.media
         ? {

@@ -4,7 +4,7 @@ import { MediaSource } from '../value-objects/media-source'
 import { SlotId } from '../value-objects/slot-id'
 import { Volume } from '../value-objects/volume'
 import { AudioChannel, type AudioTrack } from './audio-channel'
-import { Slot } from './slot'
+import { Slot, type SlotFitMode } from './slot'
 
 export const MIN_SLOTS = 1
 export const MAX_SLOTS = 6
@@ -125,6 +125,22 @@ export class Stage {
 
   setSlotAudioDevice(id: SlotId, deviceId?: string): Stage {
     return this.mapSlot(id, (slot) => slot.setAudioDeviceId(deviceId))
+  }
+
+  setSlotZoom(id: SlotId, zoom: number): Stage {
+    return this.mapSlot(id, (slot) => slot.setZoom(zoom))
+  }
+
+  rotateSlotClockwise(id: SlotId): Stage {
+    return this.mapSlot(id, (slot) => slot.rotateClockwise())
+  }
+
+  setSlotFitMode(id: SlotId, fitMode: SlotFitMode): Stage {
+    return this.mapSlot(id, (slot) => slot.setFitMode(fitMode))
+  }
+
+  resetSlotView(id: SlotId): Stage {
+    return this.mapSlot(id, (slot) => slot.resetView())
   }
 
   assignMedia(id: SlotId, media: MediaSource): Stage {

@@ -33,6 +33,13 @@ import { setLayoutMode as setLayoutModeUseCase } from '../../application/use-cas
 import { setSlotAudioDevice as setSlotAudioDeviceUseCase } from '../../application/use-cases/set-slot-audio-device'
 import { setSlotVolume as setSlotVolumeUseCase } from '../../application/use-cases/set-slot-volume'
 import { toggleSlot as toggleSlotUseCase } from '../../application/use-cases/toggle-slot'
+import {
+  resetSlotView as resetSlotViewUseCase,
+  rotateSlotClockwise as rotateSlotClockwiseUseCase,
+  setSlotFitMode as setSlotFitModeUseCase,
+  setSlotZoom as setSlotZoomUseCase,
+  stepSlotZoom as stepSlotZoomUseCase,
+} from '../../application/use-cases/update-slot-view'
 import { createAppContainer, type AppContainer } from '../../composition-root'
 import type { Preset } from '../../domain/entities/preset'
 import { Stage } from '../../domain/entities/stage'
@@ -75,6 +82,11 @@ export interface StageStoreState {
   changePdfPage: (slotId: string, page: number) => void
   stepPdfPage: (slotId: string, delta: -1 | 1) => void
   stepSelectedPdfPage: (delta: -1 | 1) => void
+  setSlotZoom: (slotId: string, zoom: number) => void
+  stepSlotZoom: (slotId: string, delta: number) => void
+  rotateSlotClockwise: (slotId: string) => void
+  toggleSlotFitMode: (slotId: string) => void
+  resetSlotView: (slotId: string) => void
   assignAudioTrack: () => Promise<void>
   addAudioTracks: () => Promise<void>
   selectAudioTrack: (index: number) => Promise<void>
@@ -276,6 +288,53 @@ export function createStageStore(customContainer?: AppContainer) {
     stepSelectedPdfPage: (delta) => {
       const { stage } = get()
       get().stepPdfPage(stage.selectedSlotId.value, delta)
+    },
+
+    setSlotZoom: (slotId, zoom) => {
+      try {
+        const nextStage = setSlotZoomUseCase(get().stage, slotId, zoom)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    stepSlotZoom: (slotId, delta) => {
+      try {
+        const nextStage = stepSlotZoomUseCase(get().stage, slotId, delta)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    rotateSlotClockwise: (slotId) => {
+      try {
+        const nextStage = rotateSlotClockwiseUseCase(get().stage, slotId)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    toggleSlotFitMode: (slotId) => {
+      try {
+        const current = get().stage.getSlot(SlotId.create(slotId))
+        const nextMode = current.fitMode === 'page' ? 'width' : 'page'
+        const nextStage = setSlotFitModeUseCase(get().stage, slotId, nextMode)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    resetSlotView: (slotId) => {
+      try {
+        const nextStage = resetSlotViewUseCase(get().stage, slotId)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
     },
 
     assignAudioTrack: async () => {

@@ -1,6 +1,7 @@
 import * as pdfjsLib from 'pdfjs-dist'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import type { SlotFitMode, SlotRotation } from '../../domain/entities/slot'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
@@ -10,6 +11,9 @@ export interface PdfRenderRequest {
   canvas: HTMLCanvasElement
   maxWidth: number
   maxHeight: number
+  zoom?: number
+  rotation?: SlotRotation
+  fitMode?: SlotFitMode
 }
 
 export class PdfRenderer {
@@ -37,7 +41,16 @@ export class PdfRenderer {
   }
 
   async renderPage(request: PdfRenderRequest): Promise<{ totalPages: number }> {
-    const { location, page, canvas, maxWidth, maxHeight } = request
+    const {
+      location,
+      page,
+      canvas,
+      maxWidth,
+      maxHeight,
+      zoom = 1,
+      rotation = 0,
+      fitMode = 'page',
+    } = request
     const doc = await this.loadDocument(location)
     const totalPages = doc.numPages
     const safePage = Math.min(Math.max(1, page), totalPages)
@@ -48,14 +61,16 @@ export class PdfRenderer {
       previousTask.cancel()
     }
 
-    const baseViewport = pdfPage.getViewport({ scale: 1 })
+    const totalRotation = (pdfPage.rotate + rotation) % 360
+    const baseViewport = pdfPage.getViewport({ scale: 1, rotation: totalRotation })
     const scaleX = maxWidth > 0 ? maxWidth / baseViewport.width : 1
     const scaleY = maxHeight > 0 ? maxHeight / baseViewport.height : 1
-    const fitScale = Math.max(0.1, Math.min(scaleX, scaleY))
+    const baseFitScale = fitMode === 'width' ? scaleX : Math.min(scaleX, scaleY)
+    const finalScale = Math.max(0.1, baseFitScale * zoom)
     const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
 
-    const cssViewport = pdfPage.getViewport({ scale: fitScale })
-    const renderViewport = pdfPage.getViewport({ scale: fitScale * dpr })
+    const cssViewport = pdfPage.getViewport({ scale: finalScale, rotation: totalRotation })
+    const renderViewport = pdfPage.getViewport({ scale: finalScale * dpr, rotation: totalRotation })
 
     canvas.width = Math.max(1, Math.floor(renderViewport.width))
     canvas.height = Math.max(1, Math.floor(renderViewport.height))

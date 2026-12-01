@@ -37,4 +37,27 @@ describe('Slot & MediaSource', () => {
       UnsupportedMediaTypeError,
     )
   })
+
+  it('mengatur zoom, rotasi 90 derajat, dan mode tampilan halaman dengan batas aman', () => {
+    const slot = Slot.create({ id: SlotId.create('slot-1'), name: 'Paparan' })
+    expect(slot.zoom).toBe(1)
+    expect(slot.rotation).toBe(0)
+    expect(slot.fitMode).toBe('page')
+
+    const zoomed = slot.setZoom(5)
+    expect(zoomed.zoom).toBe(3)
+    expect(slot.setZoom(0.1).zoom).toBe(0.5)
+
+    const rotated = slot.rotateClockwise().rotateClockwise()
+    expect(rotated.rotation).toBe(180)
+    expect(rotated.rotateClockwise().rotateClockwise().rotation).toBe(0)
+
+    const widthMode = zoomed.setFitMode('width')
+    expect(widthMode.fitMode).toBe('width')
+
+    const reset = widthMode.rotateClockwise().resetView()
+    expect(reset.zoom).toBe(1)
+    expect(reset.rotation).toBe(0)
+    expect(reset.fitMode).toBe('page')
+  })
 })
