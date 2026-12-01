@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --mimbar-bg: #f9f8f4;
+  --mimbar-surface: #f2efe9;
+  --mimbar-card: #ffffff;
+  --mimbar-border: #dfd9ce;
+  --mimbar-text: #272724;
+  --mimbar-text-muted: #65635c;
+  --mimbar-accent: #4c7c73;
+  --mimbar-accent-soft: #dceae6;
+  --mimbar-output-bg: #eceae4;
+}
+
+body {
+  margin: 0;
+  background-color: var(--mimbar-bg);
+  color: var(--mimbar-text);
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
