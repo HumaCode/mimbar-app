@@ -1,12 +1,12 @@
 # MIMBAR
 
-**MIMBAR** adalah aplikasi desktop offline untuk operator acara (forum, seminar, rapat besar) yang menampilkan beberapa sumber materi sekaligus (PDF, gambar, video) dalam satu layar terbagi (*split screen*), lengkap dengan jalur musik latar independen, preset acara, dukungan multi-monitor, dan kontrol jarak jauh dari HP melalui jaringan lokal.
+**MIMBAR** adalah aplikasi desktop offline untuk operator acara (forum, seminar, rapat besar) yang menampilkan beberapa sumber materi sekaligus (PDF, gambar, video) dalam satu layar terbagi (_split screen_), lengkap dengan jalur musik latar independen, preset acara, dukungan multi-monitor, dan kontrol jarak jauh dari HP melalui jaringan lokal.
 
 ---
 
 ## Fitur Utama
 
-- **1–6 Slot Materi Independen:** Mendukung file **PDF** (dengan navigasi halaman langsung), **gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan *loop* otomatis saat aktif).
+- **1–6 Slot Materi Independen:** Mendukung file **PDF** (dengan navigasi halaman langsung), **gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan _loop_ otomatis saat aktif).
 - **Tata Letak Output Otomatis:**
   - **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar)
   - **Grid** (penataan baris & kolom seimbang)
@@ -44,6 +44,7 @@ pnpm install
 ```
 
 > Jika `pnpm` meminta persetujuan skrip build (misalnya untuk `electron` atau `electron-winstaller`), jalankan:
+>
 > ```powershell
 > pnpm approve-builds --all -y
 > ```
@@ -71,22 +72,23 @@ pnpm package:win
 ```
 
 Hasil build akan dibuat di folder `release/`:
+
 - `release/MIMBAR Setup 0.1.0.exe` — Installer Windows (NSIS)
 - `release/MIMBAR 0.1.0.exe` — Versi portabel
-- `release/win-unpacked/MIMBAR.exe` — Aplikasi *unpacked* siap jalan
+- `release/win-unpacked/MIMBAR.exe` — Aplikasi _unpacked_ siap jalan
 
 ---
 
 ## Pintasan Keyboard
 
-| Tombol | Fungsi |
-| --- | --- |
-| `1` – `6` | Aktifkan / nonaktifkan slot ke-1 sampai ke-6 |
-| `N` | Putar / jeda musik latar |
-| `↑` / `↓` | Naikkan / turunkan volume slot terpilih (±5%) |
+| Tombol    | Fungsi                                                        |
+| --------- | ------------------------------------------------------------- |
+| `1` – `6` | Aktifkan / nonaktifkan slot ke-1 sampai ke-6                  |
+| `N`       | Putar / jeda musik latar                                      |
+| `↑` / `↓` | Naikkan / turunkan volume slot terpilih (±5%)                 |
 | `←` / `→` | Pindah halaman PDF sebelumnya / berikutnya pada slot terpilih |
-| `F` | Buka / tutup layar output |
-| `Esc` | Tutup layar output |
+| `F`       | Buka / tutup layar output                                     |
+| `Esc`     | Tutup layar output                                            |
 
 ---
 
@@ -182,4 +184,3 @@ mimbar/
    ├─ application/                    # Test use case dengan port tiruan
    └─ infrastructure/                 # Test media:// protocol, preset store, & remote WebSocket
 ```
-

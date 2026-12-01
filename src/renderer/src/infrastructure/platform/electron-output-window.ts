@@ -23,4 +23,3 @@ export class ElectronOutputWindow implements OutputWindowPort {
     await this.overlayFallback.close()
   }
 }
-

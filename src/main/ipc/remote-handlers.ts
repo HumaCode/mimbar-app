@@ -19,4 +19,3 @@ export function registerRemoteHandlers(deps: {
   ipcMain.handle(IPC_CHANNELS.REMOTE_STOP, () => deps.remoteServer.stop())
   ipcMain.handle(IPC_CHANNELS.REMOTE_STATUS, () => deps.remoteServer.getStatus())
 }
-

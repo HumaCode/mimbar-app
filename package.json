@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "MIMBAR - Aplikasi Multimedia Split Layar untuk Forum",
+  "packageManager": "pnpm@12.25.1",
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

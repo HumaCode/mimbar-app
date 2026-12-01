@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { StageDto } from '../../../application/dto/stage.dto'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
-import { useHudVisibility } from '../../hooks/use-hud-visibility'
 
 export function ExternalOutputApp() {
   const [dto, setDto] = useState<StageDto | null>(null)
-  const { visible: hudVisible } = useHudVisibility(true)
 
   useEffect(() => {
     if (!window.mimbarApi) return
@@ -70,12 +68,10 @@ export function ExternalOutputApp() {
                 className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs"
               >
                 <SlotMediaViewport slot={slot} mode="output" />
-                <div
-                  className={`pointer-events-none absolute top-3 left-3 rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/90 px-3 py-1 text-xs font-medium shadow-xs transition-opacity duration-200 ${
-                    hudVisible ? 'opacity-100' : 'opacity-0'
-                  }`}
-                >
-                  {slot.name}
+                <div className="group/corner absolute top-0 left-0 z-10 p-3">
+                  <div className="rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1 text-xs font-medium opacity-0 shadow-xs transition-opacity duration-200 group-hover/corner:opacity-100">
+                    {slot.name}
+                  </div>
                 </div>
               </div>
             )
@@ -85,4 +81,3 @@ export function ExternalOutputApp() {
     </div>
   )
 }
-

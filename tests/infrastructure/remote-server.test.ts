@@ -47,4 +47,3 @@ describe('RemoteControlServer & WebSocket Framing', () => {
     expect(stopped.running).toBe(false)
   })
 })
-

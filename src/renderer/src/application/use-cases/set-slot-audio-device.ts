@@ -13,4 +13,3 @@ export async function setSlotAudioDevice(
   await audioEngine.setSlotAudioDevice?.(id.value, deviceId)
   return nextStage
 }
-
