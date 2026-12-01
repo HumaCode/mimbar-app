@@ -4,14 +4,15 @@ import { useStageStore } from '../../store/stage.store'
 
 export function OutputView() {
   const dto = useStageStore((state) => state.dto)
+  const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const toggleSlot = useStageStore((state) => state.toggleSlot)
   const stepPdfPage = useStageStore((state) => state.stepPdfPage)
   const toggleAudioPlayback = useStageStore((state) => state.toggleAudioPlayback)
   const closeOutput = useStageStore((state) => state.closeOutput)
 
-  const { visible: hudVisible } = useHudVisibility(dto.outputOpen)
+  const { visible: hudVisible } = useHudVisibility(dto.outputOpen && targetDisplayId === null)
 
-  if (!dto.outputOpen) {
+  if (!dto.outputOpen || targetDisplayId !== null) {
     return null
   }
 

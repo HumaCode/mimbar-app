@@ -19,6 +19,7 @@ export interface SlotDto {
   active: boolean
   volume: number
   page: number
+  audioDeviceId?: string
   media?: MediaSourceDto
 }
 
@@ -54,6 +55,7 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
       active: slot.active,
       volume: slot.volume.value,
       page: slot.page,
+      audioDeviceId: slot.audioDeviceId,
       media: slot.media
         ? {
             type: slot.media.type,

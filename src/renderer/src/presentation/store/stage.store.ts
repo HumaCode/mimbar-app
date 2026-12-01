@@ -1,3 +1,4 @@
+import type { DisplayInfo, RemoteCommand, RemoteServerStatus } from '@shared/ipc-contract'
 import { create } from 'zustand'
 import { toStageDto, type StageDto } from '../../application/dto/stage.dto'
 import { addSlot as addSlotUseCase } from '../../application/use-cases/add-slot'
@@ -29,6 +30,7 @@ import {
 import { removeSlot as removeSlotUseCase } from '../../application/use-cases/remove-slot'
 import { renameSlot as renameSlotUseCase } from '../../application/use-cases/rename-slot'
 import { setLayoutMode as setLayoutModeUseCase } from '../../application/use-cases/set-layout-mode'
+import { setSlotAudioDevice as setSlotAudioDeviceUseCase } from '../../application/use-cases/set-slot-audio-device'
 import { setSlotVolume as setSlotVolumeUseCase } from '../../application/use-cases/set-slot-volume'
 import { toggleSlot as toggleSlotUseCase } from '../../application/use-cases/toggle-slot'
 import { createAppContainer, type AppContainer } from '../../composition-root'
@@ -36,6 +38,12 @@ import type { Preset } from '../../domain/entities/preset'
 import { Stage } from '../../domain/entities/stage'
 import type { LayoutMode } from '../../domain/services/layout-calculator'
 import { SlotId } from '../../domain/value-objects/slot-id'
+import { listAudioOutputDevices } from '../../infrastructure/audio/web-audio-engine'
+
+export interface AudioDeviceOption {
+  deviceId: string
+  label: string
+}
 
 export interface StageStoreState {
   container: AppContainer
@@ -44,6 +52,11 @@ export interface StageStoreState {
   presets: Preset[]
   presetsLoading: boolean
   missingFilesWarning: string[]
+  displays: DisplayInfo[]
+  targetDisplayId: number | null
+  audioDevices: AudioDeviceOption[]
+  channelAudioDeviceId?: string
+  remoteStatus: RemoteServerStatus
   errorMessage: string | null
   clearError: () => void
   clearMissingFilesWarning: () => void
@@ -55,6 +68,7 @@ export interface StageStoreState {
   toggleSlot: (slotId: string) => Promise<void>
   toggleSlotByIndex: (index: number) => Promise<void>
   setSlotVolume: (slotId: string, volume: number) => void
+  setSlotAudioDevice: (slotId: string, deviceId?: string) => Promise<void>
   stepSelectedSlotVolume: (delta: number) => void
   assignMedia: (slotId: string) => Promise<void>
   setSlotPdfTotalPages: (slotId: string, totalPages: number) => void
@@ -70,6 +84,13 @@ export interface StageStoreState {
   toggleAudioPlayback: () => Promise<void>
   setAudioVolume: (volume: number) => void
   setAudioLoop: (loop: boolean) => void
+  setChannelAudioDevice: (deviceId?: string) => Promise<void>
+  setTargetDisplayId: (displayId: number | null) => void
+  refreshDisplays: () => Promise<void>
+  refreshAudioDevices: () => Promise<void>
+  startRemoteServer: (port?: number) => Promise<void>
+  stopRemoteServer: () => Promise<void>
+  refreshRemoteStatus: () => Promise<void>
   openOutput: () => Promise<void>
   closeOutput: () => Promise<void>
   toggleOutput: () => Promise<void>
@@ -77,18 +98,27 @@ export interface StageStoreState {
   saveCurrentPreset: (name: string) => Promise<void>
   loadPresetById: (id: string) => Promise<boolean>
   deletePresetById: (id: string) => Promise<void>
+  handleRemoteCommand: (command: RemoteCommand) => Promise<void>
 }
 
 export function createStageStore(customContainer?: AppContainer) {
   const container = customContainer ?? createAppContainer()
   const initialStage = Stage.create()
 
+  const syncExternal = (nextDto: StageDto) => {
+    if (typeof window !== 'undefined' && window.mimbarApi) {
+      window.mimbarApi.syncOutputState(nextDto)
+    }
+  }
+
   const commit = (set: (partial: Partial<StageStoreState>) => void, nextStage: Stage): void => {
+    const nextDto = toStageDto(nextStage, container.layoutCalculator)
     set({
       stage: nextStage,
-      dto: toStageDto(nextStage, container.layoutCalculator),
+      dto: nextDto,
       errorMessage: null,
     })
+    syncExternal(nextDto)
   }
 
   const store = create<StageStoreState>((set, get) => ({
@@ -98,6 +128,16 @@ export function createStageStore(customContainer?: AppContainer) {
     presets: [],
     presetsLoading: false,
     missingFilesWarning: [],
+    displays: [],
+    targetDisplayId: null,
+    audioDevices: [],
+    channelAudioDeviceId: undefined,
+    remoteStatus: {
+      running: false,
+      port: 4120,
+      urls: [],
+      connectedClients: 0,
+    },
     errorMessage: null,
 
     clearError: () => set({ errorMessage: null }),
@@ -166,6 +206,20 @@ export function createStageStore(customContainer?: AppContainer) {
     setSlotVolume: (slotId, volume) => {
       try {
         const nextStage = setSlotVolumeUseCase(get().stage, slotId, volume, container.audioEngine)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    setSlotAudioDevice: async (slotId, deviceId) => {
+      try {
+        const nextStage = await setSlotAudioDeviceUseCase(
+          get().stage,
+          slotId,
+          deviceId,
+          container.audioEngine,
+        )
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
@@ -314,9 +368,61 @@ export function createStageStore(customContainer?: AppContainer) {
       }
     },
 
+    setChannelAudioDevice: async (deviceId) => {
+      await container.audioEngine.setChannelAudioDevice?.(deviceId)
+      set({ channelAudioDeviceId: deviceId || undefined })
+    },
+
+    setTargetDisplayId: (displayId) => {
+      set({ targetDisplayId: displayId })
+    },
+
+    refreshDisplays: async () => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      const displays = await window.mimbarApi.listDisplays()
+      const currentTarget = get().targetDisplayId
+      const secondary = displays.find((d) => !d.isPrimary)
+      set({
+        displays,
+        targetDisplayId: currentTarget ?? secondary?.id ?? null,
+      })
+    },
+
+    refreshAudioDevices: async () => {
+      const devices = await listAudioOutputDevices()
+      set({ audioDevices: devices })
+    },
+
+    startRemoteServer: async (port) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      try {
+        const status = await window.mimbarApi.startRemoteServer(port)
+        set({ remoteStatus: status })
+        syncExternal(get().dto)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    stopRemoteServer: async () => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      const status = await window.mimbarApi.stopRemoteServer()
+      set({ remoteStatus: status })
+    },
+
+    refreshRemoteStatus: async () => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      const status = await window.mimbarApi.getRemoteStatus()
+      set({ remoteStatus: status })
+    },
+
     openOutput: async () => {
       try {
-        const nextStage = await openOutputUseCase(get().stage, container.outputWindow)
+        const nextStage = await openOutputUseCase(
+          get().stage,
+          container.outputWindow,
+          get().targetDisplayId,
+        )
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
@@ -380,12 +486,14 @@ export function createStageStore(customContainer?: AppContainer) {
           container.audioEngine.setSlotVolume(slot.id.value, slot.volume.value)
         }
 
+        const nextDto = toStageDto(loadedStage, container.layoutCalculator)
         set({
           stage: loadedStage,
-          dto: toStageDto(loadedStage, container.layoutCalculator),
+          dto: nextDto,
           missingFilesWarning: missingFiles,
           errorMessage: null,
         })
+        syncExternal(nextDto)
         return true
       } catch (error) {
         set({ errorMessage: formatError(error) })
@@ -401,9 +509,40 @@ export function createStageStore(customContainer?: AppContainer) {
         set({ errorMessage: formatError(error) })
       }
     },
+
+    handleRemoteCommand: async (command) => {
+      switch (command.type) {
+        case 'toggleSlot':
+          await get().toggleSlot(command.slotId)
+          break
+        case 'setSlotVolume':
+          get().setSlotVolume(command.slotId, command.volume)
+          break
+        case 'stepPdfPage':
+          get().stepPdfPage(command.slotId, command.delta)
+          break
+        case 'toggleAudio':
+          await get().toggleAudioPlayback()
+          break
+        case 'nextAudio':
+          await get().nextAudioTrack()
+          break
+        case 'previousAudio':
+          await get().previousAudioTrack()
+          break
+        case 'setAudioVolume':
+          get().setAudioVolume(command.volume)
+          break
+        case 'openOutput':
+          await get().openOutput()
+          break
+        case 'closeOutput':
+          await get().closeOutput()
+          break
+      }
+    },
   }))
 
-  // Auto-advance playlist saat lagu selesai diputar
   container.audioEngine.setOnTrackEnded(() => {
     const { stage } = store.getState()
     const { playlist, currentTrackIndex, loop, playing } = stage.audioChannel

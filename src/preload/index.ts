@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_CHANNELS, type MimbarApi } from '@shared/ipc-contract'
+import { IPC_CHANNELS, type MimbarApi, type RemoteCommand } from '@shared/ipc-contract'
 
 const mimbarApi: MimbarApi = {
   getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
@@ -10,6 +10,29 @@ const mimbarApi: MimbarApi = {
   savePreset: (preset) => ipcRenderer.invoke(IPC_CHANNELS.PRESET_SAVE, preset),
   loadPreset: (id) => ipcRenderer.invoke(IPC_CHANNELS.PRESET_LOAD, id),
   removePreset: (id) => ipcRenderer.invoke(IPC_CHANNELS.PRESET_REMOVE, id),
+  listDisplays: () => ipcRenderer.invoke(IPC_CHANNELS.DISPLAY_LIST),
+  openExternalOutput: (displayId) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_OPEN, displayId),
+  closeExternalOutput: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_CLOSE),
+  syncOutputState: (state) => ipcRenderer.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, state),
+  onOutputStateUpdate: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: unknown) => callback(state)
+    ipcRenderer.on(IPC_CHANNELS.OUTPUT_SYNC_STATE, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.OUTPUT_SYNC_STATE, listener)
+  },
+  dispatchRemoteAction: (action) => ipcRenderer.send(IPC_CHANNELS.OUTPUT_DISPATCH_ACTION, action),
+  onRemoteAction: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, action: RemoteCommand) => callback(action)
+    ipcRenderer.on(IPC_CHANNELS.OUTPUT_DISPATCH_ACTION, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.OUTPUT_DISPATCH_ACTION, listener)
+  },
+  onOutputClosedByUser: (callback) => {
+    const listener = () => callback()
+    ipcRenderer.on(IPC_CHANNELS.OUTPUT_CLOSED_BY_USER, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.OUTPUT_CLOSED_BY_USER, listener)
+  },
+  startRemoteServer: (port) => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_START, port),
+  stopRemoteServer: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_STOP),
+  getRemoteStatus: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_STATUS),
 }
 
 contextBridge.exposeInMainWorld('mimbarApi', mimbarApi)

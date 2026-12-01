@@ -10,6 +10,7 @@ export interface SlotProps {
   volume?: Volume
   media?: MediaSource
   page?: number
+  audioDeviceId?: string
 }
 
 export class Slot {
@@ -19,14 +20,21 @@ export class Slot {
   readonly volume: Volume
   readonly media?: MediaSource
   readonly page: number
+  readonly audioDeviceId?: string
 
-  private constructor(props: Required<Omit<SlotProps, 'media'>> & { media?: MediaSource }) {
+  private constructor(
+    props: Required<Omit<SlotProps, 'media' | 'audioDeviceId'>> & {
+      media?: MediaSource
+      audioDeviceId?: string
+    },
+  ) {
     this.id = props.id
     this.name = props.name
     this.active = props.active
     this.volume = props.volume
     this.media = props.media
     this.page = props.page
+    this.audioDeviceId = props.audioDeviceId
   }
 
   static create(props: SlotProps): Slot {
@@ -52,6 +60,7 @@ export class Slot {
       volume: props.volume ?? Volume.default(),
       media: props.media,
       page,
+      audioDeviceId: props.audioDeviceId,
     })
   }
 
@@ -63,6 +72,7 @@ export class Slot {
       volume: this.volume,
       media: this.media,
       page: this.page,
+      audioDeviceId: this.audioDeviceId,
     })
   }
 
@@ -78,6 +88,7 @@ export class Slot {
       volume: this.volume,
       media: this.media,
       page: this.page,
+      audioDeviceId: this.audioDeviceId,
     })
   }
 
@@ -89,6 +100,19 @@ export class Slot {
       volume,
       media: this.media,
       page: this.page,
+      audioDeviceId: this.audioDeviceId,
+    })
+  }
+
+  setAudioDeviceId(audioDeviceId?: string): Slot {
+    return new Slot({
+      id: this.id,
+      name: this.name,
+      active: this.active,
+      volume: this.volume,
+      media: this.media,
+      page: this.page,
+      audioDeviceId: audioDeviceId || undefined,
     })
   }
 
@@ -100,6 +124,7 @@ export class Slot {
       volume: this.volume,
       media,
       page: 1,
+      audioDeviceId: this.audioDeviceId,
     })
   }
 
@@ -111,6 +136,7 @@ export class Slot {
       volume: this.volume,
       media: undefined,
       page: 1,
+      audioDeviceId: this.audioDeviceId,
     })
   }
 
@@ -129,6 +155,7 @@ export class Slot {
       volume: this.volume,
       media: this.media,
       page,
+      audioDeviceId: this.audioDeviceId,
     })
   }
 
@@ -145,6 +172,7 @@ export class Slot {
       volume: this.volume,
       media: updatedMedia,
       page: clampedPage,
+      audioDeviceId: this.audioDeviceId,
     })
   }
 }

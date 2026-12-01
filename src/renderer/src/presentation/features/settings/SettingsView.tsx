@@ -1,0 +1,174 @@
+import { useEffect } from 'react'
+import { useStageStore } from '../../store/stage.store'
+
+export function SettingsView() {
+  const dto = useStageStore((state) => state.dto)
+  const displays = useStageStore((state) => state.displays)
+  const targetDisplayId = useStageStore((state) => state.targetDisplayId)
+  const audioDevices = useStageStore((state) => state.audioDevices)
+  const channelAudioDeviceId = useStageStore((state) => state.channelAudioDeviceId)
+  const remoteStatus = useStageStore((state) => state.remoteStatus)
+
+  const setTargetDisplayId = useStageStore((state) => state.setTargetDisplayId)
+  const refreshDisplays = useStageStore((state) => state.refreshDisplays)
+  const refreshAudioDevices = useStageStore((state) => state.refreshAudioDevices)
+  const setSlotAudioDevice = useStageStore((state) => state.setSlotAudioDevice)
+  const setChannelAudioDevice = useStageStore((state) => state.setChannelAudioDevice)
+  const startRemoteServer = useStageStore((state) => state.startRemoteServer)
+  const stopRemoteServer = useStageStore((state) => state.stopRemoteServer)
+  const refreshRemoteStatus = useStageStore((state) => state.refreshRemoteStatus)
+
+  useEffect(() => {
+    void refreshDisplays()
+    void refreshAudioDevices()
+    void refreshRemoteStatus()
+  }, [refreshAudioDevices, refreshDisplays, refreshRemoteStatus])
+
+  return (
+    <section aria-label="Pengaturan" className="flex-1 overflow-y-auto p-6">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        {/* Pengaturan Layar Output / Multi-Monitor */}
+        <div className="rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Layar Output (Multi-Monitor)</h3>
+              <p className="mt-1 text-xs text-[var(--mimbar-text-muted)]">
+                Pilih monitor tujuan saat menekan &ldquo;Tampilkan output&rdquo;.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refreshDisplays()}
+              className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+            >
+              Muat ulang layar
+            </button>
+          </div>
+
+          <div className="mt-4">
+            <select
+              aria-label="Monitor tujuan output"
+              value={targetDisplayId === null ? 'overlay' : String(targetDisplayId)}
+              onChange={(event) => {
+                const val = event.target.value
+                setTargetDisplayId(val === 'overlay' ? null : Number(val))
+              }}
+              className="w-full rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] px-3.5 py-2 text-sm text-[var(--mimbar-text)] outline-none focus:border-[var(--mimbar-accent)]"
+            >
+              <option value="overlay">Layar yang sama (Fullscreen Overlay)</option>
+              {displays.map((display) => (
+                <option key={display.id} value={String(display.id)}>
+                  {display.label} ({display.bounds.width}×{display.bounds.height}
+                  {display.isPrimary ? ' · Utama' : ' · Monitor Kedua'})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Kontrol Jarak Jauh dari HP (WebSocket) */}
+        <div className="rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Kontrol Jarak Jauh dari HP (Wi-Fi / LAN)</h3>
+              <p className="mt-1 text-xs text-[var(--mimbar-text-muted)]">
+                Buka alamat di bawah pada browser HP yang terhubung ke jaringan Wi-Fi yang sama.
+              </p>
+            </div>
+
+            {remoteStatus.running ? (
+              <button
+                type="button"
+                onClick={() => void stopRemoteServer()}
+                className="rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--mimbar-border)]"
+              >
+                Matikan Remote
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startRemoteServer(4120)}
+                className="rounded-xl bg-[var(--mimbar-accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+              >
+                Aktifkan Remote
+              </button>
+            )}
+          </div>
+
+          {remoteStatus.running && (
+            <div className="mt-4 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-3.5 text-xs">
+              <p className="font-medium text-[var(--mimbar-text)]">
+                Server aktif pada port {remoteStatus.port} ({remoteStatus.connectedClients}{' '}
+                perangkat terhubung)
+              </p>
+              <ul className="mt-2 space-y-1 text-[var(--mimbar-text-muted)]">
+                {remoteStatus.urls.map((url) => (
+                  <li key={url} className="font-mono text-xs text-[var(--mimbar-accent)]">
+                    {url}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Pemilihan Perangkat Keluaran Audio per Slot */}
+        <div className="rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Perangkat Keluaran Audio</h3>
+              <p className="mt-1 text-xs text-[var(--mimbar-text-muted)]">
+                Arahkan audio tiap slot dan musik latar ke perangkat keluaran tertentu.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void refreshAudioDevices()}
+              className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+            >
+              Segarkan audio
+            </button>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {dto.slots.map((slot) => (
+              <div key={slot.id} className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs font-medium text-[var(--mimbar-text)]">{slot.name}</span>
+                <select
+                  aria-label={`Perangkat audio ${slot.name}`}
+                  value={slot.audioDeviceId ?? ''}
+                  onChange={(e) => void setSlotAudioDevice(slot.id, e.target.value || undefined)}
+                  className="w-64 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] px-3 py-1.5 text-xs text-[var(--mimbar-text)]"
+                >
+                  <option value="">Default Sistem</option>
+                  {audioDevices.map((device) => (
+                    <option key={device.deviceId} value={device.deviceId}>
+                      {device.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ))}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--mimbar-border)] pt-3">
+              <span className="text-xs font-medium text-[var(--mimbar-text)]">Musik Latar</span>
+              <select
+                aria-label="Perangkat audio Musik Latar"
+                value={channelAudioDeviceId ?? ''}
+                onChange={(e) => void setChannelAudioDevice(e.target.value || undefined)}
+                className="w-64 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] px-3 py-1.5 text-xs text-[var(--mimbar-text)]"
+              >
+                <option value="">Default Sistem</option>
+                {audioDevices.map((device) => (
+                  <option key={device.deviceId} value={device.deviceId}>
+                    {device.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

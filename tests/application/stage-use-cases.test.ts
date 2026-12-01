@@ -8,6 +8,7 @@ import { assignMedia } from '@/application/use-cases/assign-media'
 import { changePdfPage, stepPdfPage } from '@/application/use-cases/change-pdf-page'
 import { removeSlot } from '@/application/use-cases/remove-slot'
 import { renameSlot } from '@/application/use-cases/rename-slot'
+import { setSlotAudioDevice } from '@/application/use-cases/set-slot-audio-device'
 import { setSlotVolume } from '@/application/use-cases/set-slot-volume'
 import { toggleSlot } from '@/application/use-cases/toggle-slot'
 import { Stage } from '@/domain/entities/stage'
@@ -113,5 +114,24 @@ describe('Use Case Stage & Slot', () => {
     expect(dto.layout.mode).toBe('columns')
     expect(dto.layout.columns).toBe(1)
     expect(dto.layout.cells[0].slotId).toBe('slot-1')
+  })
+
+  it('mengatur perangkat keluaran audio per slot', async () => {
+    const devices: Array<{ slotId: string; deviceId?: string }> = []
+    const audioEngine: AudioEnginePort = {
+      setSlotVolume: () => {},
+      setSlotAudioDevice: (slotId, deviceId) => {
+        devices.push({ slotId, deviceId })
+      },
+      setChannelVolume: () => {},
+      playChannel: () => {},
+      pauseChannel: () => {},
+    }
+
+    let stage = Stage.create()
+    stage = await setSlotAudioDevice(stage, 'slot-1', 'hdmi-audio-1', audioEngine)
+
+    expect(stage.slots[0].audioDeviceId).toBe('hdmi-audio-1')
+    expect(devices).toEqual([{ slotId: 'slot-1', deviceId: 'hdmi-audio-1' }])
   })
 })

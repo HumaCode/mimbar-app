@@ -1,0 +1,48 @@
+import { BrowserWindow, ipcMain, screen } from 'electron'
+import { IPC_CHANNELS, type DisplayInfo, type RemoteCommand } from '@shared/ipc-contract'
+import type { RemoteControlServer } from '../infrastructure/remote-server'
+import { OutputWindowManager } from '../windows/output-window'
+
+export function registerDisplayHandlers(deps: {
+  getMainWindow: () => BrowserWindow | null
+  outputWindowManager: OutputWindowManager
+  remoteServer: RemoteControlServer
+}): void {
+  deps.outputWindowManager.setOnClosed(() => {
+    const mainWin = deps.getMainWindow()
+    if (mainWin && !mainWin.isDestroyed()) {
+      mainWin.webContents.send(IPC_CHANNELS.OUTPUT_CLOSED_BY_USER)
+    }
+  })
+
+  ipcMain.handle(IPC_CHANNELS.DISPLAY_LIST, (): DisplayInfo[] => {
+    const primaryId = screen.getPrimaryDisplay().id
+    return screen.getAllDisplays().map((display, index) => ({
+      id: display.id,
+      label: display.label || (display.id === primaryId ? 'Layar Utama' : `Monitor ${index + 1}`),
+      isPrimary: display.id === primaryId,
+      bounds: { ...display.bounds },
+    }))
+  })
+
+  ipcMain.handle(IPC_CHANNELS.OUTPUT_OPEN, (_event, displayId: number) => {
+    deps.outputWindowManager.openOnDisplay(displayId)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.OUTPUT_CLOSE, () => {
+    deps.outputWindowManager.close()
+  })
+
+  ipcMain.on(IPC_CHANNELS.OUTPUT_SYNC_STATE, (_event, state: unknown) => {
+    deps.outputWindowManager.syncState(state)
+    deps.remoteServer.broadcastState(state)
+  })
+
+  ipcMain.on(IPC_CHANNELS.OUTPUT_DISPATCH_ACTION, (_event, action: RemoteCommand) => {
+    const mainWin = deps.getMainWindow()
+    if (mainWin && !mainWin.isDestroyed()) {
+      mainWin.webContents.send(IPC_CHANNELS.OUTPUT_DISPATCH_ACTION, action)
+    }
+  })
+}
+

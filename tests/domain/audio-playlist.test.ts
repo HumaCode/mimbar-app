@@ -29,4 +29,3 @@ describe('AudioChannel Playlist', () => {
     expect(channel.currentTrackIndex).toBe(1)
   })
 })
-

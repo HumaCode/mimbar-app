@@ -1,4 +1,4 @@
 export interface OutputWindowPort {
-  open(): Promise<void> | void
+  open(displayId?: number | null): Promise<void> | void
   close(): Promise<void> | void
 }

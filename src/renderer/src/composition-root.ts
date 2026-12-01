@@ -10,6 +10,7 @@ import { PdfRenderer } from './infrastructure/media/pdf-renderer'
 import { ElectronPresetRepository } from './infrastructure/persistence/electron-preset-repository'
 import { MemoryPresetRepository } from './infrastructure/persistence/memory-preset-repository'
 import { ElectronFilePicker } from './infrastructure/platform/electron-file-picker'
+import { ElectronOutputWindow } from './infrastructure/platform/electron-output-window'
 import { OverlayOutputWindow } from './infrastructure/platform/overlay-output-window'
 import { WebFilePicker } from './infrastructure/platform/web-file-picker'
 
@@ -30,7 +31,7 @@ export function createAppContainer(): AppContainer {
   const mediaPlayer = new HtmlMediaPlayer(audioEngine)
   const pdfRenderer = new PdfRenderer()
   const filePicker = isElectron ? new ElectronFilePicker() : new WebFilePicker()
-  const outputWindow = new OverlayOutputWindow()
+  const outputWindow = isElectron ? new ElectronOutputWindow() : new OverlayOutputWindow()
   const presetRepository = isElectron
     ? new ElectronPresetRepository()
     : new MemoryPresetRepository()

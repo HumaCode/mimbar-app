@@ -11,10 +11,12 @@ export class WebAudioEngine implements AudioEnginePort {
   private readonly elementSources = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>()
   private readonly slotChains = new Map<string, SlotAudioChain>()
   private readonly slotVolumes = new Map<string, number>()
+  private readonly slotDevices = new Map<string, string>()
 
   private channelAudio: HTMLAudioElement | null = null
   private channelGain: GainNode | null = null
   private channelVolume = 80
+  private channelDeviceId?: string
   private onEndedCallback: (() => void) | null = null
 
   setOnTrackEnded(callback: (() => void) | null): void {
@@ -49,6 +51,11 @@ export class WebAudioEngine implements AudioEnginePort {
     gainNode.connect(ctx.destination)
 
     this.slotChains.set(slotId, { element, gainNode })
+
+    const deviceId = this.slotDevices.get(slotId)
+    if (deviceId) {
+      void applySinkId(element, deviceId)
+    }
   }
 
   detachSlotElement(slotId: string): void {
@@ -75,6 +82,25 @@ export class WebAudioEngine implements AudioEnginePort {
       chain.gainNode.gain.setValueAtTime(clampGain(volume), this.context.currentTime)
     } else {
       chain.element.volume = clampGain(volume)
+    }
+  }
+
+  async setSlotAudioDevice(slotId: string, deviceId?: string): Promise<void> {
+    if (deviceId) {
+      this.slotDevices.set(slotId, deviceId)
+    } else {
+      this.slotDevices.delete(slotId)
+    }
+    const chain = this.slotChains.get(slotId)
+    if (chain) {
+      await applySinkId(chain.element, deviceId ?? '')
+    }
+  }
+
+  async setChannelAudioDevice(deviceId?: string): Promise<void> {
+    this.channelDeviceId = deviceId || undefined
+    if (this.channelAudio) {
+      await applySinkId(this.channelAudio, this.channelDeviceId ?? '')
     }
   }
 
@@ -129,6 +155,9 @@ export class WebAudioEngine implements AudioEnginePort {
       this.onEndedCallback?.()
     })
     this.channelAudio = audio
+    if (this.channelDeviceId) {
+      void applySinkId(audio, this.channelDeviceId)
+    }
 
     const ctx = this.ensureContext()
     if (ctx) {
@@ -150,4 +179,28 @@ export class WebAudioEngine implements AudioEnginePort {
 function clampGain(volumePercent: number): number {
   if (!Number.isFinite(volumePercent)) return 0
   return Math.min(1, Math.max(0, volumePercent / 100))
+}
+
+async function applySinkId(element: HTMLMediaElement, deviceId: string): Promise<void> {
+  const sinkable = element as HTMLMediaElement & { setSinkId?: (id: string) => Promise<void> }
+  if (typeof sinkable.setSinkId === 'function') {
+    await sinkable.setSinkId(deviceId).catch(() => {
+      // Abaikan jika perangkat audio tidak lagi tersedia
+    })
+  }
+}
+
+export async function listAudioOutputDevices(): Promise<
+  Array<{ deviceId: string; label: string }>
+> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) {
+    return []
+  }
+  const devices = await navigator.mediaDevices.enumerateDevices()
+  return devices
+    .filter((device) => device.kind === 'audiooutput')
+    .map((device, index) => ({
+      deviceId: device.deviceId,
+      label: device.label || `Perangkat Audio ${index + 1}`,
+    }))
 }

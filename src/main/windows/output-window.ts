@@ -1,0 +1,84 @@
+import { join } from 'node:path'
+import { BrowserWindow, screen } from 'electron'
+import { IPC_CHANNELS } from '@shared/ipc-contract'
+
+export class OutputWindowManager {
+  private outputWindow: BrowserWindow | null = null
+  private lastState: unknown = null
+  private onClosedCallback: (() => void) | null = null
+
+  setOnClosed(callback: () => void): void {
+    this.onClosedCallback = callback
+  }
+
+  openOnDisplay(displayId: number): void {
+    const displays = screen.getAllDisplays()
+    const primary = screen.getPrimaryDisplay()
+    const targetDisplay = displays.find((d) => d.id === displayId) ?? primary
+
+    if (this.outputWindow && !this.outputWindow.isDestroyed()) {
+      this.outputWindow.setBounds(targetDisplay.bounds)
+      this.outputWindow.setFullScreen(true)
+      this.outputWindow.focus()
+      return
+    }
+
+    const win = new BrowserWindow({
+      x: targetDisplay.bounds.x,
+      y: targetDisplay.bounds.y,
+      width: targetDisplay.bounds.width,
+      height: targetDisplay.bounds.height,
+      fullscreen: true,
+      autoHideMenuBar: true,
+      backgroundColor: '#ECEAE4',
+      show: false,
+      webPreferences: {
+        preload: join(__dirname, '../../preload/index.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+      },
+    })
+
+    win.on('ready-to-show', () => {
+      win.show()
+      if (this.lastState !== null) {
+        win.webContents.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, this.lastState)
+      }
+    })
+
+    win.on('closed', () => {
+      this.outputWindow = null
+      this.onClosedCallback?.()
+    })
+
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+
+    if (process.env['ELECTRON_RENDERER_URL']) {
+      const url = new URL(process.env['ELECTRON_RENDERER_URL'])
+      url.searchParams.set('mode', 'output')
+      void win.loadURL(url.toString())
+    } else {
+      void win.loadFile(join(__dirname, '../../renderer/index.html'), {
+        query: { mode: 'output' },
+      })
+    }
+
+    this.outputWindow = win
+  }
+
+  close(): void {
+    if (this.outputWindow && !this.outputWindow.isDestroyed()) {
+      this.outputWindow.close()
+    }
+    this.outputWindow = null
+  }
+
+  syncState(state: unknown): void {
+    this.lastState = state
+    if (this.outputWindow && !this.outputWindow.isDestroyed()) {
+      this.outputWindow.webContents.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, state)
+    }
+  }
+}
+

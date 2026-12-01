@@ -9,6 +9,36 @@ export interface PickedAudioResult {
   location: string
 }
 
+export interface DisplayInfo {
+  id: number
+  label: string
+  isPrimary: boolean
+  bounds: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+}
+
+export interface RemoteServerStatus {
+  running: boolean
+  port: number
+  urls: string[]
+  connectedClients: number
+}
+
+export type RemoteCommand =
+  | { type: 'toggleSlot'; slotId: string }
+  | { type: 'setSlotVolume'; slotId: string; volume: number }
+  | { type: 'stepPdfPage'; slotId: string; delta: -1 | 1 }
+  | { type: 'toggleAudio' }
+  | { type: 'nextAudio' }
+  | { type: 'previousAudio' }
+  | { type: 'setAudioVolume'; volume: number }
+  | { type: 'openOutput' }
+  | { type: 'closeOutput' }
+
 export const IPC_CHANNELS = {
   APP_GET_VERSION: 'app:get-version',
   DIALOG_PICK_MEDIA: 'dialog:pick-media',
@@ -18,6 +48,15 @@ export const IPC_CHANNELS = {
   PRESET_SAVE: 'preset:save',
   PRESET_LOAD: 'preset:load',
   PRESET_REMOVE: 'preset:remove',
+  DISPLAY_LIST: 'display:list',
+  OUTPUT_OPEN: 'output:open',
+  OUTPUT_CLOSE: 'output:close',
+  OUTPUT_CLOSED_BY_USER: 'output:closed-by-user',
+  OUTPUT_SYNC_STATE: 'output:sync-state',
+  OUTPUT_DISPATCH_ACTION: 'output:dispatch-action',
+  REMOTE_START: 'remote:start',
+  REMOTE_STOP: 'remote:stop',
+  REMOTE_STATUS: 'remote:status',
 } as const
 
 export interface MimbarApi {
@@ -29,4 +68,15 @@ export interface MimbarApi {
   savePreset: (preset: unknown) => Promise<void>
   loadPreset: (id: string) => Promise<unknown | null>
   removePreset: (id: string) => Promise<void>
+  listDisplays: () => Promise<DisplayInfo[]>
+  openExternalOutput: (displayId: number) => Promise<void>
+  closeExternalOutput: () => Promise<void>
+  syncOutputState: (state: unknown) => void
+  onOutputStateUpdate: (callback: (state: unknown) => void) => () => void
+  dispatchRemoteAction: (action: RemoteCommand) => void
+  onRemoteAction: (callback: (action: RemoteCommand) => void) => () => void
+  onOutputClosedByUser: (callback: () => void) => () => void
+  startRemoteServer: (port?: number) => Promise<RemoteServerStatus>
+  stopRemoteServer: () => Promise<RemoteServerStatus>
+  getRemoteStatus: () => Promise<RemoteServerStatus>
 }

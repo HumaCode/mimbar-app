@@ -123,6 +123,10 @@ export class Stage {
     return this.mapSlot(id, (slot) => slot.setVolume(volume))
   }
 
+  setSlotAudioDevice(id: SlotId, deviceId?: string): Stage {
+    return this.mapSlot(id, (slot) => slot.setAudioDeviceId(deviceId))
+  }
+
   assignMedia(id: SlotId, media: MediaSource): Stage {
     return this.mapSlot(id, (slot) => slot.assignMedia(media))
   }

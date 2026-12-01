@@ -1,23 +1,58 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AudioDock } from '../features/audio-dock/AudioDock'
+import { ExternalOutputApp } from '../features/output-view/ExternalOutputApp'
 import { OutputView } from '../features/output-view/OutputView'
 import { PresetsView } from '../features/presets/PresetsView'
+import { SettingsView } from '../features/settings/SettingsView'
 import { StageBoard } from '../features/stage-board/StageBoard'
 import { useHotkeys } from '../hooks/use-hotkeys'
 import { useStageStore } from '../store/stage.store'
 
 type NavTab = 'panggung' | 'preset' | 'pengaturan'
 
+function isExternalOutputMode(): boolean {
+  if (typeof window === 'undefined') return false
+  return new URLSearchParams(window.location.search).get('mode') === 'output'
+}
+
 export function App() {
+  if (isExternalOutputMode()) {
+    return <ExternalOutputApp />
+  }
+  return <ControlApp />
+}
+
+function ControlApp() {
   useHotkeys()
 
   const [activeTab, setActiveTab] = useState<NavTab>('panggung')
   const dto = useStageStore((state) => state.dto)
+  const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const errorMessage = useStageStore((state) => state.errorMessage)
   const clearError = useStageStore((state) => state.clearError)
   const missingFilesWarning = useStageStore((state) => state.missingFilesWarning)
   const clearMissingFilesWarning = useStageStore((state) => state.clearMissingFilesWarning)
   const openOutput = useStageStore((state) => state.openOutput)
+  const closeOutput = useStageStore((state) => state.closeOutput)
+  const refreshDisplays = useStageStore((state) => state.refreshDisplays)
+  const handleRemoteCommand = useStageStore((state) => state.handleRemoteCommand)
+
+  useEffect(() => {
+    void refreshDisplays()
+    if (!window.mimbarApi) return
+
+    const unsubRemote = window.mimbarApi.onRemoteAction((cmd) => {
+      void handleRemoteCommand(cmd)
+    })
+    const unsubClosed = window.mimbarApi.onOutputClosedByUser(() => {
+      void closeOutput()
+    })
+
+    return () => {
+      unsubRemote()
+      unsubClosed()
+    }
+  }, [closeOutput, handleRemoteCommand, refreshDisplays])
 
   const activeCount = dto.slots.filter((slot) => slot.active).length
 
@@ -79,13 +114,23 @@ export function App() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => void openOutput()}
-            className="rounded-xl bg-[var(--mimbar-accent)] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
-          >
-            Tampilkan output (F)
-          </button>
+          {dto.outputOpen && targetDisplayId !== null ? (
+            <button
+              type="button"
+              onClick={() => void closeOutput()}
+              className="rounded-xl bg-[var(--mimbar-text)] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            >
+              Tutup output eksternal (F)
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void openOutput()}
+              className="rounded-xl bg-[var(--mimbar-accent)] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-90"
+            >
+              Tampilkan output (F)
+            </button>
+          )}
         </header>
 
         {errorMessage && (
@@ -129,17 +174,7 @@ export function App() {
 
         {activeTab === 'preset' && <PresetsView onLoaded={() => setActiveTab('panggung')} />}
 
-        {activeTab === 'pengaturan' && (
-          <section className="flex-1 overflow-y-auto p-6">
-            <div className="max-w-xl rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-6">
-              <h3 className="text-sm font-semibold">Informasi Aplikasi</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[var(--mimbar-text-muted)]">
-                MIMBAR berjalan sepenuhnya secara offline dengan tampilan mode terang yang kalem
-                untuk kenyamanan operator selama acara berlangsung.
-              </p>
-            </div>
-          </section>
-        )}
+        {activeTab === 'pengaturan' && <SettingsView />}
       </div>
 
       <OutputView />
