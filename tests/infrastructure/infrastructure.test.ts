@@ -44,4 +44,3 @@ describe('Infrastruktur Media & Persistensi', () => {
     expect(await repo.load('p1')).toBeNull()
   })
 })
-

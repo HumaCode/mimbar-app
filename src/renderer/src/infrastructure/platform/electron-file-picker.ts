@@ -30,4 +30,3 @@ export class ElectronFilePicker implements FilePickerPort {
     }
   }
 }
-

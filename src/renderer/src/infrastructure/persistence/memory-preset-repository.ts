@@ -21,4 +21,3 @@ export class MemoryPresetRepository implements PresetRepositoryPort {
     this.store.delete(id)
   }
 }
-

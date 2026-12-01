@@ -22,4 +22,3 @@ export class ElectronPresetRepository implements PresetRepositoryPort {
     await window.mimbarApi.removePreset(id)
   }
 }
-

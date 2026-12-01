@@ -27,4 +27,3 @@ export function registerPresetHandlers(store: PresetFileStore): void {
   })
   ipcMain.handle(IPC_CHANNELS.PRESET_REMOVE, (_event, id: string) => store.remove(id))
 }
-

@@ -1,0 +1,89 @@
+import { useEffect } from 'react'
+import { useStageStore } from '../store/stage.store'
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  const tagName = target.tagName.toLowerCase()
+  return (
+    tagName === 'input' ||
+    tagName === 'textarea' ||
+    tagName === 'select' ||
+    target.isContentEditable
+  )
+}
+
+export function useHotkeys(): void {
+  const outputOpen = useStageStore((state) => state.dto.outputOpen)
+  const toggleSlotByIndex = useStageStore((state) => state.toggleSlotByIndex)
+  const toggleAudioPlayback = useStageStore((state) => state.toggleAudioPlayback)
+  const stepSelectedSlotVolume = useStageStore((state) => state.stepSelectedSlotVolume)
+  const stepSelectedPdfPage = useStageStore((state) => state.stepSelectedPdfPage)
+  const toggleOutput = useStageStore((state) => state.toggleOutput)
+  const closeOutput = useStageStore((state) => state.closeOutput)
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        return
+      }
+
+      if (event.key === 'Escape' && outputOpen) {
+        event.preventDefault()
+        void closeOutput()
+        return
+      }
+
+      if (isEditableElement(event.target)) {
+        return
+      }
+
+      if (event.key >= '1' && event.key <= '6') {
+        event.preventDefault()
+        void toggleSlotByIndex(Number(event.key) - 1)
+        return
+      }
+
+      switch (event.key) {
+        case 'n':
+        case 'N':
+          event.preventDefault()
+          void toggleAudioPlayback()
+          break
+        case 'ArrowUp':
+          event.preventDefault()
+          stepSelectedSlotVolume(5)
+          break
+        case 'ArrowDown':
+          event.preventDefault()
+          stepSelectedSlotVolume(-5)
+          break
+        case 'ArrowLeft':
+          event.preventDefault()
+          stepSelectedPdfPage(-1)
+          break
+        case 'ArrowRight':
+          event.preventDefault()
+          stepSelectedPdfPage(1)
+          break
+        case 'f':
+        case 'F':
+          event.preventDefault()
+          void toggleOutput()
+          break
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [
+    closeOutput,
+    outputOpen,
+    stepSelectedPdfPage,
+    stepSelectedSlotVolume,
+    toggleAudioPlayback,
+    toggleOutput,
+    toggleSlotByIndex,
+  ])
+}

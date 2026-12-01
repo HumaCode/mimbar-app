@@ -143,4 +143,3 @@ function clampGain(volumePercent: number): number {
   if (!Number.isFinite(volumePercent)) return 0
   return Math.min(1, Math.max(0, volumePercent / 100))
 }
-

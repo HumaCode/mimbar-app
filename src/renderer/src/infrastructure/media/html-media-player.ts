@@ -67,4 +67,3 @@ export class HtmlMediaPlayer implements MediaPlayerPort {
     return this.loadedLocations.get(slotId)
   }
 }
-

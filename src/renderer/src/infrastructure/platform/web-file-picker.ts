@@ -65,4 +65,3 @@ function openBrowserFileDialog(accept: string): Promise<File | null> {
     input.click()
   })
 }
-

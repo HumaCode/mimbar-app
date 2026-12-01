@@ -1,0 +1,141 @@
+import { SlotMediaViewport } from '../../components/SlotMediaViewport'
+import { useHudVisibility } from '../../hooks/use-hud-visibility'
+import { useStageStore } from '../../store/stage.store'
+
+export function OutputView() {
+  const dto = useStageStore((state) => state.dto)
+  const toggleSlot = useStageStore((state) => state.toggleSlot)
+  const stepPdfPage = useStageStore((state) => state.stepPdfPage)
+  const toggleAudioPlayback = useStageStore((state) => state.toggleAudioPlayback)
+  const closeOutput = useStageStore((state) => state.closeOutput)
+
+  const { visible: hudVisible } = useHudVisibility(dto.outputOpen)
+
+  if (!dto.outputOpen) {
+    return null
+  }
+
+  const activeSlots = dto.slots.filter((slot) => slot.active)
+  const hasTrack = Boolean(dto.audioChannel.track)
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Layar output MIMBAR"
+      className="fixed inset-0 z-50 flex flex-col bg-[var(--mimbar-output-bg)] text-[var(--mimbar-text)]"
+    >
+      {/* Area grid materi */}
+      {activeSlots.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+          <p className="text-base font-medium text-[var(--mimbar-text)]">
+            Belum ada slot yang tayang
+          </p>
+          <p className="mt-1.5 text-sm text-[var(--mimbar-text-muted)]">
+            Tekan angka 1–{dto.slots.length} pada keyboard atau gerakkan mouse untuk memilih slot.
+          </p>
+        </div>
+      ) : (
+        <div
+          className="grid flex-1 gap-2 p-2"
+          style={{
+            gridTemplateColumns: `repeat(${dto.layout.columns}, minmax(0, 1fr))`,
+          }}
+        >
+          {activeSlots.map((slot) => (
+            <div
+              key={slot.id}
+              className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs"
+            >
+              <SlotMediaViewport slot={slot} mode="output" />
+
+              {/* Label nama slot & kontrol halaman PDF saat HUD tampil */}
+              <div
+                className={`pointer-events-auto absolute top-3 left-3 flex items-center gap-2 rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/90 px-3 py-1 text-xs font-medium text-[var(--mimbar-text)] shadow-xs backdrop-blur-xs transition-opacity duration-200 ${
+                  hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+              >
+                <span>{slot.name}</span>
+                {slot.media?.type === 'pdf' && (
+                  <div className="ml-1 flex items-center gap-1 border-l border-[var(--mimbar-border)] pl-2">
+                    <button
+                      type="button"
+                      aria-label={`Halaman sebelumnya ${slot.name}`}
+                      disabled={slot.page <= 1}
+                      onClick={() => stepPdfPage(slot.id, -1)}
+                      className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
+                    >
+                      ‹
+                    </button>
+                    <span className="tabular-nums">
+                      {slot.media.totalPages
+                        ? `${slot.page}/${slot.media.totalPages}`
+                        : `Hal ${slot.page}`}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Halaman berikutnya ${slot.name}`}
+                      disabled={
+                        slot.media.totalPages !== undefined && slot.page >= slot.media.totalPages
+                      }
+                      onClick={() => stepPdfPage(slot.id, 1)}
+                      className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
+                    >
+                      ›
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* HUD kontrol mengambang */}
+      <div
+        className={`pointer-events-none fixed inset-x-0 bottom-5 flex justify-center px-4 transition-opacity duration-200 ${
+          hudVisible ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-4 py-2.5 shadow-md backdrop-blur-sm">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {dto.slots.map((slot, index) => (
+              <button
+                key={slot.id}
+                type="button"
+                onClick={() => void toggleSlot(slot.id)}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  slot.active
+                    ? 'bg-[var(--mimbar-accent)] text-white'
+                    : 'bg-[var(--mimbar-surface)] text-[var(--mimbar-text)] hover:bg-[var(--mimbar-border)]'
+                }`}
+              >
+                {index + 1}. {slot.name}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-5 w-px bg-[var(--mimbar-border)]" />
+
+          <button
+            type="button"
+            disabled={!hasTrack}
+            onClick={() => void toggleAudioPlayback()}
+            className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] disabled:opacity-40"
+          >
+            {dto.audioChannel.playing ? 'Jeda Musik (N)' : 'Putar Musik (N)'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void closeOutput()}
+            className="rounded-lg bg-[var(--mimbar-text)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+          >
+            Tutup output (Esc)
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+

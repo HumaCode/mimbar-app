@@ -91,4 +91,3 @@ export class PresetFileStore {
     return join(this.baseDir, `${safeId}.json`)
   }
 }
-
