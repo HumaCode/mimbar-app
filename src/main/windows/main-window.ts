@@ -1,5 +1,11 @@
 import { join } from 'node:path'
-import { BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
+
+function resolveAppIconPath(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icon.png')
+    : join(__dirname, '../../build/icon.png')
+}
 
 export function createMainWindow(): BrowserWindow {
   const mainWindow = new BrowserWindow({
@@ -7,6 +13,7 @@ export function createMainWindow(): BrowserWindow {
     height: 800,
     minWidth: 1024,
     minHeight: 680,
+    icon: resolveAppIconPath(),
     backgroundColor: '#F9F8F4',
     show: false,
     autoHideMenuBar: true,

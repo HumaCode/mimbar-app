@@ -3,6 +3,9 @@ productName: MIMBAR
 directories:
   buildResources: build
   output: release
+extraResources:
+  - from: build/icon.png
+    to: icon.png
 files:
   - '!**/.vscode/*'
   - '!**/.github/*'
@@ -17,11 +20,14 @@ files:
   - '!tsconfig.json'
   - '!PRD*.md'
 win:
+  icon: build/icon.ico
   target:
     - nsis
     - portable
-  signAndEditExecutable: false
+  signExecutable: false
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   shortcutName: MIMBAR
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico

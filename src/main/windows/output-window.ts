@@ -1,6 +1,12 @@
 import { join } from 'node:path'
-import { BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, screen } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc-contract'
+
+function resolveAppIconPath(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icon.png')
+    : join(__dirname, '../../build/icon.png')
+}
 
 export class OutputWindowManager {
   private outputWindow: BrowserWindow | null = null
@@ -30,6 +36,7 @@ export class OutputWindowManager {
       height: targetDisplay.bounds.height,
       fullscreen: true,
       autoHideMenuBar: true,
+      icon: resolveAppIconPath(),
       backgroundColor: '#ECEAE4',
       show: false,
       webPreferences: {
