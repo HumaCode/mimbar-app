@@ -5,4 +5,3 @@ export const IPC_CHANNELS = {
 export interface MimbarApi {
   getAppVersion: () => Promise<string>
 }
-

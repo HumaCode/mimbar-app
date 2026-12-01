@@ -6,4 +6,3 @@ describe('Fondasi proyek MIMBAR', () => {
     expect(IPC_CHANNELS.APP_GET_VERSION).toBe('app:get-version')
   })
 })
-

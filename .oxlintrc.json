@@ -3,4 +3,3 @@
   "plugins": ["typescript", "react"],
   "ignorePatterns": ["out/**", "dist/**", "release/**", "node_modules/**"]
 }
-

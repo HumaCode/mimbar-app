@@ -47,4 +47,3 @@ export function createMainWindow(): BrowserWindow {
 
   return mainWindow
 }
-

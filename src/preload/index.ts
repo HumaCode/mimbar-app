@@ -6,4 +6,3 @@ const mimbarApi: MimbarApi = {
 }
 
 contextBridge.exposeInMainWorld('mimbarApi', mimbarApi)
-

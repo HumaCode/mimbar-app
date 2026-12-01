@@ -20,4 +20,3 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
   shortcutName: MIMBAR
-
