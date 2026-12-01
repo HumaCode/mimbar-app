@@ -25,6 +25,8 @@ export interface SlotDto {
   fitMode: SlotFitMode
   videoPaused: boolean
   audioDeviceId?: string
+  scrollLeftRatio?: number
+  scrollTopRatio?: number
   media?: MediaSourceDto
 }
 

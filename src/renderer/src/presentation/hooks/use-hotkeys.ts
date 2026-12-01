@@ -21,6 +21,8 @@ export function useHotkeys(): void {
   const toggleOutput = useStageStore((state) => state.toggleOutput)
   const closeOutput = useStageStore((state) => state.closeOutput)
   const toggleSelectedSlotVideo = useStageStore((state) => state.toggleSelectedSlotVideo)
+  const stepSelectedSlotZoom = useStageStore((state) => state.stepSelectedSlotZoom)
+  const resetSelectedSlotView = useStageStore((state) => state.resetSelectedSlotView)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -75,6 +77,20 @@ export function useHotkeys(): void {
           event.preventDefault()
           void toggleSelectedSlotVideo()
           break
+        case '+':
+        case '=':
+          event.preventDefault()
+          stepSelectedSlotZoom(0.25)
+          break
+        case '-':
+        case '_':
+          event.preventDefault()
+          stepSelectedSlotZoom(-0.25)
+          break
+        case '0':
+          event.preventDefault()
+          resetSelectedSlotView()
+          break
       }
     }
 
@@ -85,8 +101,10 @@ export function useHotkeys(): void {
   }, [
     closeOutput,
     outputOpen,
+    resetSelectedSlotView,
     stepSelectedPdfPage,
     stepSelectedSlotVolume,
+    stepSelectedSlotZoom,
     toggleAudioPlayback,
     toggleOutput,
     toggleSelectedSlotVideo,

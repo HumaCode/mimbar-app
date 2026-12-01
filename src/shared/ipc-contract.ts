@@ -29,9 +29,15 @@ export interface RemoteServerStatus {
 }
 
 export type RemoteCommand =
+  | { type: 'selectSlot'; slotId: string }
   | { type: 'toggleSlot'; slotId: string }
   | { type: 'setSlotVolume'; slotId: string; volume: number }
   | { type: 'stepPdfPage'; slotId: string; delta: -1 | 1 }
+  | { type: 'stepSlotZoom'; slotId: string; delta: number }
+  | { type: 'rotateSlot'; slotId: string }
+  | { type: 'toggleSlotFitMode'; slotId: string }
+  | { type: 'resetSlotView'; slotId: string }
+  | { type: 'setSlotScroll'; slotId: string; leftRatio: number; topRatio: number }
   | { type: 'toggleAudio' }
   | { type: 'nextAudio' }
   | { type: 'previousAudio' }

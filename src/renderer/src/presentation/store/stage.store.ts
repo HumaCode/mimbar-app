@@ -88,9 +88,12 @@ export interface StageStoreState {
   stepSelectedPdfPage: (delta: -1 | 1) => void
   setSlotZoom: (slotId: string, zoom: number) => void
   stepSlotZoom: (slotId: string, delta: number) => void
+  stepSelectedSlotZoom: (delta: number) => void
   rotateSlotClockwise: (slotId: string) => void
   toggleSlotFitMode: (slotId: string) => void
   resetSlotView: (slotId: string) => void
+  resetSelectedSlotView: () => void
+  setSlotScroll: (slotId: string, leftRatio: number, topRatio: number) => void
   toggleSlotVideo: (slotId: string) => Promise<void>
   toggleSelectedSlotVideo: () => Promise<void>
   assignAudioTrack: () => Promise<void>
@@ -136,14 +139,29 @@ export function createStageStore(customContainer?: AppContainer) {
     }
   }
 
+  const slotScrollPositions: Record<string, { leftRatio: number; topRatio: number }> = {}
+
   const buildDto = (
     nextStage: Stage,
     customBg: string | null,
     wallpaperBg: string | null,
-  ): StageDto => ({
-    ...toStageDto(nextStage, container.layoutCalculator),
-    desktopBackgroundUrl: customBg ?? wallpaperBg ?? null,
-  })
+  ): StageDto => {
+    const base = toStageDto(nextStage, container.layoutCalculator)
+    return {
+      ...base,
+      slots: base.slots.map((slot) => {
+        const scroll = slotScrollPositions[slot.id]
+        return scroll
+          ? {
+              ...slot,
+              scrollLeftRatio: scroll.leftRatio,
+              scrollTopRatio: scroll.topRatio,
+            }
+          : slot
+      }),
+      desktopBackgroundUrl: customBg ?? wallpaperBg ?? null,
+    }
+  }
 
   const syncExternal = (nextDto: StageDto) => {
     if (typeof window !== 'undefined' && window.mimbarApi) {
@@ -348,6 +366,11 @@ export function createStageStore(customContainer?: AppContainer) {
       }
     },
 
+    stepSelectedSlotZoom: (delta) => {
+      const { stage } = get()
+      get().stepSlotZoom(stage.selectedSlotId.value, delta)
+    },
+
     rotateSlotClockwise: (slotId) => {
       try {
         const nextStage = rotateSlotClockwiseUseCase(get().stage, slotId)
@@ -370,11 +393,34 @@ export function createStageStore(customContainer?: AppContainer) {
 
     resetSlotView: (slotId) => {
       try {
+        delete slotScrollPositions[slotId]
         const nextStage = resetSlotViewUseCase(get().stage, slotId)
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
       }
+    },
+
+    resetSelectedSlotView: () => {
+      const { stage } = get()
+      get().resetSlotView(stage.selectedSlotId.value)
+    },
+
+    setSlotScroll: (slotId, leftRatio, topRatio) => {
+      const clampedLeft = Math.min(1, Math.max(0, leftRatio))
+      const clampedTop = Math.min(1, Math.max(0, topRatio))
+      const prev = slotScrollPositions[slotId]
+      if (
+        prev &&
+        Math.abs(prev.leftRatio - clampedLeft) < 0.005 &&
+        Math.abs(prev.topRatio - clampedTop) < 0.005
+      ) {
+        return
+      }
+      slotScrollPositions[slotId] = { leftRatio: clampedLeft, topRatio: clampedTop }
+      const nextDto = buildDto(get().stage, get().customBackgroundUrl, get().desktopWallpaperUrl)
+      set({ dto: nextDto })
+      syncExternal(nextDto)
     },
 
     toggleSlotVideo: async (slotId) => {
@@ -694,6 +740,9 @@ export function createStageStore(customContainer?: AppContainer) {
 
     handleRemoteCommand: async (command) => {
       switch (command.type) {
+        case 'selectSlot':
+          get().selectSlot(command.slotId)
+          break
         case 'toggleSlot':
           await get().toggleSlot(command.slotId)
           break
@@ -702,6 +751,21 @@ export function createStageStore(customContainer?: AppContainer) {
           break
         case 'stepPdfPage':
           get().stepPdfPage(command.slotId, command.delta)
+          break
+        case 'stepSlotZoom':
+          get().stepSlotZoom(command.slotId, command.delta)
+          break
+        case 'rotateSlot':
+          get().rotateSlotClockwise(command.slotId)
+          break
+        case 'toggleSlotFitMode':
+          get().toggleSlotFitMode(command.slotId)
+          break
+        case 'resetSlotView':
+          get().resetSlotView(command.slotId)
+          break
+        case 'setSlotScroll':
+          get().setSlotScroll(command.slotId, command.leftRatio, command.topRatio)
           break
         case 'toggleAudio':
           await get().toggleAudioPlayback()

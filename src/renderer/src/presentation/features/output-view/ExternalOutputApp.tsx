@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { StageDto } from '../../../application/dto/stage.dto'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
+import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
 
 export function ExternalOutputApp() {
   const [dto, setDto] = useState<StageDto | null>(null)
@@ -11,16 +12,16 @@ export function ExternalOutputApp() {
       setDto(nextState as StageDto)
     })
 
-    const handleEsc = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         window.mimbarApi?.dispatchRemoteAction({ type: 'closeOutput' })
       }
     }
-    window.addEventListener('keydown', handleEsc)
+    window.addEventListener('keydown', handleKeyDown)
 
     return () => {
       unsubscribe()
-      window.removeEventListener('keydown', handleEsc)
+      window.removeEventListener('keydown', handleKeyDown)
     }
   }, [])
 
@@ -65,9 +66,13 @@ export function ExternalOutputApp() {
           {activeSlots.map((slot) => {
             const cell = cellMap.get(slot.id)
             const isWallpaperFallback = !slot.media && Boolean(dto.desktopBackgroundUrl)
+            const isSelected = slot.id === dto.selectedSlotId
             return (
               <div
                 key={slot.id}
+                onClick={() =>
+                  window.mimbarApi?.dispatchRemoteAction({ type: 'selectSlot', slotId: slot.id })
+                }
                 style={
                   cell
                     ? {
@@ -81,17 +86,38 @@ export function ExternalOutputApp() {
                     ? 'p-0'
                     : dto.layoutMode === 'single'
                       ? 'bg-[var(--mimbar-card)] p-2'
-                      : 'rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs'
+                      : `rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs ${
+                          isSelected && activeSlots.length > 1
+                            ? 'ring-2 ring-[var(--mimbar-accent)]'
+                            : ''
+                        }`
                 }`}
               >
                 <SlotMediaViewport
                   slot={slot}
                   mode="output"
                   desktopBackgroundUrl={dto.desktopBackgroundUrl}
+                  onScrollRatioChange={(leftRatio, topRatio) =>
+                    window.mimbarApi?.dispatchRemoteAction({
+                      type: 'setSlotScroll',
+                      slotId: slot.id,
+                      leftRatio,
+                      topRatio,
+                    })
+                  }
                 />
                 <div className="group/corner absolute top-0 left-0 z-10 p-3">
-                  <div className="rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1 text-xs font-medium opacity-0 shadow-xs transition-opacity duration-200 group-hover/corner:opacity-100">
-                    {slot.name}
+                  <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover/corner:opacity-100">
+                    <span className="font-semibold">{slot.name}</span>
+                    {slot.media && (
+                      <div className="border-l border-[var(--mimbar-border)] pl-2">
+                        <SlotViewerToolbar
+                          slot={slot}
+                          compact
+                          onCommand={(cmd) => window.mimbarApi?.dispatchRemoteAction(cmd)}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>

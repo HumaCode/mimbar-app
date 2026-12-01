@@ -6,10 +6,18 @@ interface SlotMediaViewportProps {
   slot: SlotDto
   mode: 'preview' | 'output'
   desktopBackgroundUrl?: string | null
+  onScrollRatioChange?: (leftRatio: number, topRatio: number) => void
 }
 
-export function SlotMediaViewport({ slot, mode, desktopBackgroundUrl }: SlotMediaViewportProps) {
+export function SlotMediaViewport({
+  slot,
+  mode,
+  desktopBackgroundUrl,
+  onScrollRatioChange,
+}: SlotMediaViewportProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const isApplyingSyncedScrollRef = useRef(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const [mediaErrorState, setMediaErrorState] = useState<{
@@ -28,6 +36,51 @@ export function SlotMediaViewport({ slot, mode, desktopBackgroundUrl }: SlotMedi
   const pdfRenderer = useStageStore((state) => state.container.pdfRenderer)
   const mediaPlayer = useStageStore((state) => state.container.mediaPlayer)
   const setSlotPdfTotalPages = useStageStore((state) => state.setSlotPdfTotalPages)
+  const setSlotScroll = useStageStore((state) => state.setSlotScroll)
+
+  const handleContainerScroll = () => {
+    if (isApplyingSyncedScrollRef.current) return
+    const el = scrollContainerRef.current
+    if (!el) return
+    const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth)
+    const maxTop = Math.max(0, el.scrollHeight - el.clientHeight)
+    const leftRatio = maxLeft > 0 ? el.scrollLeft / maxLeft : 0
+    const topRatio = maxTop > 0 ? el.scrollTop / maxTop : 0
+    if (onScrollRatioChange) {
+      onScrollRatioChange(leftRatio, topRatio)
+    } else if (mode === 'preview') {
+      setSlotScroll(slot.id, leftRatio, topRatio)
+    }
+  }
+
+  useEffect(() => {
+    if (mode !== 'output') return
+    const el = scrollContainerRef.current
+    if (!el) return
+    const maxLeft = Math.max(0, el.scrollWidth - el.clientWidth)
+    const maxTop = Math.max(0, el.scrollHeight - el.clientHeight)
+    const targetLeft = (slot.scrollLeftRatio ?? 0) * maxLeft
+    const targetTop = (slot.scrollTopRatio ?? 0) * maxTop
+
+    if (Math.abs(el.scrollLeft - targetLeft) < 2 && Math.abs(el.scrollTop - targetTop) < 2) {
+      return
+    }
+
+    isApplyingSyncedScrollRef.current = true
+    el.scrollLeft = targetLeft
+    el.scrollTop = targetTop
+    requestAnimationFrame(() => {
+      isApplyingSyncedScrollRef.current = false
+    })
+  }, [
+    mode,
+    slot.fitMode,
+    slot.page,
+    slot.rotation,
+    slot.scrollLeftRatio,
+    slot.scrollTopRatio,
+    slot.zoom,
+  ])
 
   const media = slot.media
   const mediaError =
@@ -151,7 +204,11 @@ export function SlotMediaViewport({ slot, mode, desktopBackgroundUrl }: SlotMedi
   if (media.type === 'pdf') {
     return (
       <div
-        ref={containerRef}
+        ref={(el) => {
+          containerRef.current = el
+          scrollContainerRef.current = el
+        }}
+        onScroll={handleContainerScroll}
         className={`flex h-full w-full ${
           isScrollable
             ? 'items-start justify-center overflow-auto'
@@ -172,17 +229,33 @@ export function SlotMediaViewport({ slot, mode, desktopBackgroundUrl }: SlotMedi
       : undefined
 
   if (media.type === 'image') {
+    const isZoomedImage = slot.zoom > 1
     return (
       <div
-        className={`flex h-full w-full items-center justify-center ${
-          isScrollable ? 'overflow-auto' : 'overflow-hidden'
+        ref={scrollContainerRef}
+        onScroll={handleContainerScroll}
+        className={`flex h-full w-full ${
+          isZoomedImage
+            ? 'items-start justify-start overflow-auto'
+            : 'items-center justify-center overflow-hidden'
         }`}
       >
         <img
           src={media.location}
           alt={slot.name}
-          style={mediaTransform}
-          className="max-h-full max-w-full object-contain transition-transform duration-150"
+          style={
+            isZoomedImage
+              ? {
+                  width: `${slot.zoom * 100}%`,
+                  height: `${slot.zoom * 100}%`,
+                  transform: slot.rotation !== 0 ? `rotate(${slot.rotation}deg)` : undefined,
+                  transformOrigin: 'center center',
+                }
+              : mediaTransform
+          }
+          className={`${
+            isZoomedImage ? 'max-h-none max-w-none shrink-0' : 'max-h-full max-w-full'
+          } object-contain transition-transform duration-150`}
           onError={() =>
             setMediaErrorState({
               location: media.location,

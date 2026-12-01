@@ -1,3 +1,4 @@
+import type { RemoteCommand } from '@shared/ipc-contract'
 import type { SlotDto } from '../../application/dto/stage.dto'
 import { MAX_SLOT_ZOOM, MIN_SLOT_ZOOM } from '../../domain/entities/slot'
 import { useStageStore } from '../store/stage.store'
@@ -5,9 +6,10 @@ import { useStageStore } from '../store/stage.store'
 interface SlotViewerToolbarProps {
   slot: SlotDto
   compact?: boolean
+  onCommand?: (command: RemoteCommand) => void
 }
 
-export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarProps) {
+export function SlotViewerToolbar({ slot, compact = false, onCommand }: SlotViewerToolbarProps) {
   const stepPdfPage = useStageStore((state) => state.stepPdfPage)
   const changePdfPage = useStageStore((state) => state.changePdfPage)
   const stepSlotZoom = useStageStore((state) => state.stepSlotZoom)
@@ -15,6 +17,46 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
   const toggleSlotFitMode = useStageStore((state) => state.toggleSlotFitMode)
   const resetSlotView = useStageStore((state) => state.resetSlotView)
   const toggleSlotVideo = useStageStore((state) => state.toggleSlotVideo)
+
+  const handleZoom = (delta: number) => {
+    if (onCommand) {
+      onCommand({ type: 'stepSlotZoom', slotId: slot.id, delta })
+    } else {
+      stepSlotZoom(slot.id, delta)
+    }
+  }
+
+  const handleResetView = () => {
+    if (onCommand) {
+      onCommand({ type: 'resetSlotView', slotId: slot.id })
+    } else {
+      resetSlotView(slot.id)
+    }
+  }
+
+  const handleToggleFit = () => {
+    if (onCommand) {
+      onCommand({ type: 'toggleSlotFitMode', slotId: slot.id })
+    } else {
+      toggleSlotFitMode(slot.id)
+    }
+  }
+
+  const handleRotate = () => {
+    if (onCommand) {
+      onCommand({ type: 'rotateSlot', slotId: slot.id })
+    } else {
+      rotateSlotClockwise(slot.id)
+    }
+  }
+
+  const handleStepPage = (delta: -1 | 1) => {
+    if (onCommand) {
+      onCommand({ type: 'stepPdfPage', slotId: slot.id, delta })
+    } else {
+      stepPdfPage(slot.id, delta)
+    }
+  }
 
   if (!slot.media) return null
 
@@ -39,7 +81,7 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
         title="Perkecil"
         aria-label="Perkecil tampilan"
         disabled={slot.zoom <= MIN_SLOT_ZOOM}
-        onClick={() => stepSlotZoom(slot.id, -0.25)}
+        onClick={() => handleZoom(-0.25)}
         className="rounded px-1.5 py-0.5 font-semibold hover:bg-[var(--mimbar-card)] disabled:opacity-35"
       >
         −
@@ -47,7 +89,7 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
       <button
         type="button"
         title={hasCustomView ? 'Reset tampilan (100%)' : 'Tingkat zoom'}
-        onClick={() => resetSlotView(slot.id)}
+        onClick={handleResetView}
         className="min-w-10 rounded px-1 py-0.5 text-center text-[11px] font-medium tabular-nums hover:bg-[var(--mimbar-card)]"
       >
         {zoomPercent}%
@@ -57,7 +99,7 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
         title="Perbesar"
         aria-label="Perbesar tampilan"
         disabled={slot.zoom >= MAX_SLOT_ZOOM}
-        onClick={() => stepSlotZoom(slot.id, 0.25)}
+        onClick={() => handleZoom(0.25)}
         className="rounded px-1.5 py-0.5 font-semibold hover:bg-[var(--mimbar-card)] disabled:opacity-35"
       >
         +
@@ -69,7 +111,7 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
           type="button"
           title={slot.fitMode === 'width' ? 'Sesuaikan halaman penuh' : 'Sesuaikan lebar layar'}
           aria-label="Ubah mode tampilan halaman"
-          onClick={() => toggleSlotFitMode(slot.id)}
+          onClick={handleToggleFit}
           className={`rounded px-1.5 py-0.5 text-[11px] font-medium transition-colors ${
             slot.fitMode === 'width'
               ? 'bg-[var(--mimbar-accent)] text-white'
@@ -85,7 +127,7 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
         type="button"
         title={`Putar 90° (saat ini ${slot.rotation}°)`}
         aria-label="Putar 90 derajat"
-        onClick={() => rotateSlotClockwise(slot.id)}
+        onClick={handleRotate}
         className="rounded px-1.5 py-0.5 text-xs font-medium hover:bg-[var(--mimbar-card)]"
       >
         ↻
@@ -115,25 +157,29 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
             type="button"
             aria-label="Halaman PDF sebelumnya"
             disabled={slot.page <= 1}
-            onClick={() => stepPdfPage(slot.id, -1)}
+            onClick={() => handleStepPage(-1)}
             className="rounded px-1.5 py-0.5 font-medium hover:bg-[var(--mimbar-card)] disabled:opacity-35"
           >
             ‹
           </button>
-          <input
-            type="number"
-            min={1}
-            max={totalPages ?? undefined}
-            value={slot.page}
-            aria-label="Nomor halaman PDF"
-            onChange={(event) => {
-              const val = Number.parseInt(event.target.value, 10)
-              if (!Number.isNaN(val)) {
-                changePdfPage(slot.id, val)
-              }
-            }}
-            className="w-10 rounded border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-1 py-0.5 text-center text-[11px] tabular-nums outline-none focus:border-[var(--mimbar-accent)]"
-          />
+          {!onCommand ? (
+            <input
+              type="number"
+              min={1}
+              max={totalPages ?? undefined}
+              value={slot.page}
+              aria-label="Nomor halaman PDF"
+              onChange={(event) => {
+                const val = Number.parseInt(event.target.value, 10)
+                if (!Number.isNaN(val)) {
+                  changePdfPage(slot.id, val)
+                }
+              }}
+              className="w-10 rounded border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-1 py-0.5 text-center text-[11px] tabular-nums outline-none focus:border-[var(--mimbar-accent)]"
+            />
+          ) : (
+            <span className="px-1 text-[11px] font-medium tabular-nums">{slot.page}</span>
+          )}
           <span className="text-[11px] text-[var(--mimbar-text-muted)] tabular-nums">
             {totalPages ? `/ ${totalPages}` : ''}
           </span>
@@ -141,7 +187,7 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
             type="button"
             aria-label="Halaman PDF berikutnya"
             disabled={totalPages !== undefined && slot.page >= totalPages}
-            onClick={() => stepPdfPage(slot.id, 1)}
+            onClick={() => handleStepPage(1)}
             className="rounded px-1.5 py-0.5 font-medium hover:bg-[var(--mimbar-card)] disabled:opacity-35"
           >
             ›

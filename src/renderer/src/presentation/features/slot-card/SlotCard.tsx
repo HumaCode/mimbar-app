@@ -55,7 +55,11 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
             title={`Pintasan tombol ${index + 1}`}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--mimbar-surface)] text-xs font-semibold text-[var(--mimbar-text-muted)]"
+            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-semibold ${
+              selected
+                ? 'bg-[var(--mimbar-text)] text-white'
+                : 'bg-[var(--mimbar-surface)] text-[var(--mimbar-text-muted)]'
+            }`}
           >
             {index + 1}
           </span>
@@ -93,26 +97,44 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
           )}
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={slot.active}
-          aria-label={`Aktifkan ${slot.name}`}
-          onClick={(event) => {
-            event.stopPropagation()
-            void toggleSlot(slot.id)
-          }}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-            slot.active
-              ? 'bg-[var(--mimbar-accent)] text-white'
-              : 'bg-[var(--mimbar-surface)] text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-border)]'
-          }`}
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${slot.active ? 'bg-white' : 'bg-[var(--mimbar-text-muted)]'}`}
-          />
-          {slot.active ? 'Tayang di layar' : 'Siaga'}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation()
+              selectSlot(slot.id)
+            }}
+            title="Pilih slot ini untuk kontrol next, zoom, dan pintasan keyboard"
+            className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              selected
+                ? 'bg-[var(--mimbar-text)] text-white'
+                : 'bg-[var(--mimbar-surface)] text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-border)]'
+            }`}
+          >
+            {selected ? 'Dipilih' : 'Pilih'}
+          </button>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={slot.active}
+            aria-label={`Aktifkan ${slot.name}`}
+            onClick={(event) => {
+              event.stopPropagation()
+              void toggleSlot(slot.id)
+            }}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              slot.active
+                ? 'bg-[var(--mimbar-accent)] text-white'
+                : 'bg-[var(--mimbar-surface)] text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-border)]'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${slot.active ? 'bg-white' : 'bg-[var(--mimbar-text-muted)]'}`}
+            />
+            {slot.active ? 'Tayang di layar' : 'Siaga'}
+          </button>
+        </div>
       </div>
 
       {/* Pratinjau materi */}
