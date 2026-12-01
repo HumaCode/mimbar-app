@@ -5,17 +5,22 @@ directories:
   output: release
 files:
   - '!**/.vscode/*'
+  - '!**/.github/*'
   - '!src/*'
   - '!tests/*'
   - '!electron.vite.config.*'
   - '!vitest.config.*'
-  - '!eslint.config.*'
+  - '!.oxlintrc.json'
+  - '!.prettierrc'
+  - '!.prettierignore'
+  - '!pnpm-workspace.yaml'
   - '!tsconfig.json'
   - '!PRD*.md'
 win:
   target:
     - nsis
     - portable
+  signAndEditExecutable: false
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
