@@ -19,6 +19,7 @@ export interface SlotProps {
   zoom?: number
   rotation?: SlotRotation
   fitMode?: SlotFitMode
+  videoPaused?: boolean
   audioDeviceId?: string
 }
 
@@ -32,6 +33,7 @@ export class Slot {
   readonly zoom: number
   readonly rotation: SlotRotation
   readonly fitMode: SlotFitMode
+  readonly videoPaused: boolean
   readonly audioDeviceId?: string
 
   private constructor(
@@ -49,6 +51,7 @@ export class Slot {
     this.zoom = props.zoom
     this.rotation = props.rotation
     this.fitMode = props.fitMode
+    this.videoPaused = props.videoPaused
     this.audioDeviceId = props.audioDeviceId
   }
 
@@ -82,6 +85,7 @@ export class Slot {
       zoom,
       rotation,
       fitMode,
+      videoPaused: props.videoPaused ?? false,
       audioDeviceId: props.audioDeviceId,
     })
   }
@@ -119,12 +123,27 @@ export class Slot {
     return this.clone({ fitMode })
   }
 
+  toggleVideoPaused(): Slot {
+    return this.clone({ videoPaused: !this.videoPaused })
+  }
+
+  setVideoPaused(videoPaused: boolean): Slot {
+    return this.clone({ videoPaused })
+  }
+
   resetView(): Slot {
     return this.clone({ zoom: 1, rotation: 0, fitMode: 'page' })
   }
 
   assignMedia(media: MediaSource): Slot {
-    return this.clone({ media, page: 1, zoom: 1, rotation: 0, fitMode: 'page' })
+    return this.clone({
+      media,
+      page: 1,
+      zoom: 1,
+      rotation: 0,
+      fitMode: 'page',
+      videoPaused: false,
+    })
   }
 
   clearMedia(): Slot {
@@ -135,6 +154,7 @@ export class Slot {
       zoom: 1,
       rotation: 0,
       fitMode: 'page',
+      videoPaused: false,
     })
   }
 
@@ -169,6 +189,7 @@ export class Slot {
       zoom: overrides.zoom ?? this.zoom,
       rotation: overrides.rotation ?? this.rotation,
       fitMode: overrides.fitMode ?? this.fitMode,
+      videoPaused: overrides.videoPaused ?? this.videoPaused,
       audioDeviceId: 'audioDeviceId' in overrides ? overrides.audioDeviceId : this.audioDeviceId,
     })
   }

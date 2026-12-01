@@ -14,10 +14,12 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
   const rotateSlotClockwise = useStageStore((state) => state.rotateSlotClockwise)
   const toggleSlotFitMode = useStageStore((state) => state.toggleSlotFitMode)
   const resetSlotView = useStageStore((state) => state.resetSlotView)
+  const toggleSlotVideo = useStageStore((state) => state.toggleSlotVideo)
 
   if (!slot.media) return null
 
   const isPdf = slot.media.type === 'pdf'
+  const isVideo = slot.media.type === 'video'
   const totalPages = slot.media.totalPages
   const zoomPercent = Math.round(slot.zoom * 100)
   const hasCustomView = slot.zoom !== 1 || slot.rotation !== 0 || slot.fitMode !== 'page'
@@ -88,6 +90,23 @@ export function SlotViewerToolbar({ slot, compact = false }: SlotViewerToolbarPr
       >
         ↻
       </button>
+
+      {/* Putar / Jeda video */}
+      {isVideo && (
+        <button
+          type="button"
+          title={slot.videoPaused ? 'Putar video (Spasi)' : 'Jeda video (Spasi)'}
+          aria-label={slot.videoPaused ? 'Putar video' : 'Jeda video'}
+          onClick={() => void toggleSlotVideo(slot.id)}
+          className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+            slot.videoPaused
+              ? 'bg-[var(--mimbar-accent)] text-white'
+              : 'bg-[var(--mimbar-card)] text-[var(--mimbar-text)] hover:bg-[var(--mimbar-border)]'
+          }`}
+        >
+          {slot.videoPaused ? '▶ Putar' : '⏸ Jeda'}
+        </button>
+      )}
 
       {/* Navigasi halaman PDF */}
       {isPdf && (

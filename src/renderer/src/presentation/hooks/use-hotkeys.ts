@@ -20,6 +20,7 @@ export function useHotkeys(): void {
   const stepSelectedPdfPage = useStageStore((state) => state.stepSelectedPdfPage)
   const toggleOutput = useStageStore((state) => state.toggleOutput)
   const closeOutput = useStageStore((state) => state.closeOutput)
+  const toggleSelectedSlotVideo = useStageStore((state) => state.toggleSelectedSlotVideo)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -70,6 +71,10 @@ export function useHotkeys(): void {
           event.preventDefault()
           void toggleOutput()
           break
+        case ' ':
+          event.preventDefault()
+          void toggleSelectedSlotVideo()
+          break
       }
     }
 
@@ -84,6 +89,7 @@ export function useHotkeys(): void {
     stepSelectedSlotVolume,
     toggleAudioPlayback,
     toggleOutput,
+    toggleSelectedSlotVideo,
     toggleSlotByIndex,
   ])
 }

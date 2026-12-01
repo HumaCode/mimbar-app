@@ -8,6 +8,7 @@ export function OutputView() {
   const dto = useStageStore((state) => state.dto)
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const toggleSlot = useStageStore((state) => state.toggleSlot)
+  const selectSlot = useStageStore((state) => state.selectSlot)
   const toggleAudioPlayback = useStageStore((state) => state.toggleAudioPlayback)
   const closeOutput = useStageStore((state) => state.closeOutput)
 
@@ -16,6 +17,8 @@ export function OutputView() {
   }
 
   const activeSlots = dto.slots.filter((slot) => slot.active)
+  const focusedActiveSlot =
+    activeSlots.find((slot) => slot.id === dto.selectedSlotId) ?? activeSlots[0]
   const cellMap = new Map(dto.layout.cells.map((cell) => [cell.slotId, cell]))
   const hasTrack = Boolean(dto.audioChannel.track)
   const showBottomHud = bottomHudOpen || activeSlots.length === 0
@@ -51,6 +54,7 @@ export function OutputView() {
             return (
               <div
                 key={slot.id}
+                onClick={() => selectSlot(slot.id)}
                 style={
                   cell
                     ? {
@@ -111,6 +115,20 @@ export function OutputView() {
           </div>
 
           <div className="h-5 w-px bg-[var(--mimbar-border)]" />
+
+          {focusedActiveSlot?.media && (
+            <>
+              <div className="flex items-center gap-1.5">
+                {activeSlots.length > 1 && (
+                  <span className="text-[11px] font-medium text-[var(--mimbar-text-muted)]">
+                    {focusedActiveSlot.name}:
+                  </span>
+                )}
+                <SlotViewerToolbar slot={focusedActiveSlot} compact />
+              </div>
+              <div className="h-5 w-px bg-[var(--mimbar-border)]" />
+            </>
+          )}
 
           <button
             type="button"

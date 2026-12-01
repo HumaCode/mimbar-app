@@ -23,6 +23,7 @@ export interface SlotDto {
   zoom: number
   rotation: SlotRotation
   fitMode: SlotFitMode
+  videoPaused: boolean
   audioDeviceId?: string
   media?: MediaSourceDto
 }
@@ -62,6 +63,7 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
       zoom: slot.zoom,
       rotation: slot.rotation,
       fitMode: slot.fitMode,
+      videoPaused: slot.videoPaused,
       audioDeviceId: slot.audioDeviceId,
       media: slot.media
         ? {

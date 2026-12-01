@@ -33,6 +33,7 @@ import { setLayoutMode as setLayoutModeUseCase } from '../../application/use-cas
 import { setSlotAudioDevice as setSlotAudioDeviceUseCase } from '../../application/use-cases/set-slot-audio-device'
 import { setSlotVolume as setSlotVolumeUseCase } from '../../application/use-cases/set-slot-volume'
 import { toggleSlot as toggleSlotUseCase } from '../../application/use-cases/toggle-slot'
+import { toggleSlotVideo as toggleSlotVideoUseCase } from '../../application/use-cases/toggle-slot-video'
 import {
   resetSlotView as resetSlotViewUseCase,
   rotateSlotClockwise as rotateSlotClockwiseUseCase,
@@ -87,6 +88,8 @@ export interface StageStoreState {
   rotateSlotClockwise: (slotId: string) => void
   toggleSlotFitMode: (slotId: string) => void
   resetSlotView: (slotId: string) => void
+  toggleSlotVideo: (slotId: string) => Promise<void>
+  toggleSelectedSlotVideo: () => Promise<void>
   assignAudioTrack: () => Promise<void>
   addAudioTracks: () => Promise<void>
   selectAudioTrack: (index: number) => Promise<void>
@@ -334,6 +337,23 @@ export function createStageStore(customContainer?: AppContainer) {
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
+      }
+    },
+
+    toggleSlotVideo: async (slotId) => {
+      try {
+        const nextStage = await toggleSlotVideoUseCase(get().stage, slotId, container.mediaPlayer)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    toggleSelectedSlotVideo: async () => {
+      const { stage } = get()
+      const selected = stage.getSlot(stage.selectedSlotId)
+      if (selected.media?.type === 'video') {
+        await get().toggleSlotVideo(selected.id.value)
       }
     },
 

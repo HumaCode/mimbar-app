@@ -143,6 +143,10 @@ export class Stage {
     return this.mapSlot(id, (slot) => slot.resetView())
   }
 
+  toggleSlotVideoPaused(id: SlotId): Stage {
+    return this.mapSlot(id, (slot) => slot.toggleVideoPaused())
+  }
+
   assignMedia(id: SlotId, media: MediaSource): Stage {
     return this.mapSlot(id, (slot) => slot.assignMedia(media))
   }

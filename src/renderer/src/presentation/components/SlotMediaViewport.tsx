@@ -106,7 +106,7 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     if (!videoEl) return
 
     mediaPlayer.registerVideoElement(slot.id, videoEl)
-    if (slot.active) {
+    if (slot.active && !slot.videoPaused) {
       void mediaPlayer.play(slot.id).catch(() => {
         // Autoplay bisa tertunda jika belum ada interaksi
       })
@@ -117,7 +117,7 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     return () => {
       mediaPlayer.registerVideoElement(slot.id, null)
     }
-  }, [media?.location, media?.type, mediaPlayer, mode, slot.active, slot.id])
+  }, [media?.location, media?.type, mediaPlayer, mode, slot.active, slot.id, slot.videoPaused])
 
   if (!media) {
     return (
@@ -205,7 +205,7 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
         ref={videoRef}
         src={media.location}
         loop
-        autoPlay={mode === 'output' && slot.active}
+        autoPlay={mode === 'output' && slot.active && !slot.videoPaused}
         muted={mode === 'preview'}
         playsInline
         preload="auto"
@@ -222,15 +222,6 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
             Number.isFinite(el.duration) &&
             el.duration > 0.2
           ) {
-            el.currentTime = Math.min(1, el.duration * 0.15)
-          }
-        }}
-        onLoadedData={(event) => {
-          const el = event.currentTarget
-          if (Number.isFinite(el.duration) && el.duration > 0) {
-            setVideoDurationState({ location: media.location, duration: el.duration })
-          }
-          if (mode === 'preview' && el.currentTime === 0 && Number.isFinite(el.duration) && el.duration > 0.2) {
             el.currentTime = Math.min(1, el.duration * 0.15)
           }
         }}
