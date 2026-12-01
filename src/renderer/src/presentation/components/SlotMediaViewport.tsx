@@ -67,7 +67,8 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
           setSlotPdfTotalPages(slot.id, totalPages)
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error('[MIMBAR] Gagal memuat PDF:', error)
         if (!cancelled) {
           setMediaErrorState({
             location: media.location,

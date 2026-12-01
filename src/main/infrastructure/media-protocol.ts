@@ -101,6 +101,23 @@ export function registerMediaProtocolHandler(
 
       const totalSize = fileStat.size
       const contentType = getMimeType(filePath)
+      const baseHeaders = {
+        'Content-Type': contentType,
+        'Accept-Ranges': 'bytes',
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': 'Accept-Ranges, Content-Range, Content-Length',
+      }
+
+      if (request.method === 'HEAD') {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            ...baseHeaders,
+            'Content-Length': String(totalSize),
+          },
+        })
+      }
+
       const rangeHeader = request.headers.get('range')
 
       if (rangeHeader) {
@@ -128,10 +145,9 @@ export function registerMediaProtocolHandler(
         return new Response(stream, {
           status: 206,
           headers: {
-            'Content-Type': contentType,
+            ...baseHeaders,
             'Content-Length': String(end - start + 1),
             'Content-Range': `bytes ${start}-${end}/${totalSize}`,
-            'Accept-Ranges': 'bytes',
           },
         })
       }
@@ -140,9 +156,8 @@ export function registerMediaProtocolHandler(
       return new Response(stream, {
         status: 200,
         headers: {
-          'Content-Type': contentType,
+          ...baseHeaders,
           'Content-Length': String(totalSize),
-          'Accept-Ranges': 'bytes',
         },
       })
     } catch {
