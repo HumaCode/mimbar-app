@@ -8,9 +8,13 @@ export function SettingsView() {
   const audioDevices = useStageStore((state) => state.audioDevices)
   const channelAudioDeviceId = useStageStore((state) => state.channelAudioDeviceId)
   const remoteStatus = useStageStore((state) => state.remoteStatus)
+  const customBackgroundUrl = useStageStore((state) => state.customBackgroundUrl)
 
   const setTargetDisplayId = useStageStore((state) => state.setTargetDisplayId)
   const refreshDisplays = useStageStore((state) => state.refreshDisplays)
+  const refreshDesktopWallpaper = useStageStore((state) => state.refreshDesktopWallpaper)
+  const pickCustomBackground = useStageStore((state) => state.pickCustomBackground)
+  const resetCustomBackground = useStageStore((state) => state.resetCustomBackground)
   const refreshAudioDevices = useStageStore((state) => state.refreshAudioDevices)
   const setSlotAudioDevice = useStageStore((state) => state.setSlotAudioDevice)
   const setChannelAudioDevice = useStageStore((state) => state.setChannelAudioDevice)
@@ -63,6 +67,60 @@ export function SettingsView() {
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Latar Belakang Output saat slot kosong */}
+        <div className="rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">Latar Belakang Output (Saat Slot Kosong)</h3>
+              <p className="mt-1 text-xs text-[var(--mimbar-text-muted)]">
+                Otomatis menampilkan wallpaper desktop Windows saat slot yang tayang belum diisi
+                materi.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void pickCustomBackground()}
+                className="rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+              >
+                Pilih gambar latar
+              </button>
+              {customBackgroundUrl ? (
+                <button
+                  type="button"
+                  onClick={resetCustomBackground}
+                  className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+                >
+                  Pakai wallpaper desktop
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void refreshDesktopWallpaper()}
+                  className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+                >
+                  Muat ulang wallpaper
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
+            {dto.desktopBackgroundUrl ? (
+              <img
+                src={dto.desktopBackgroundUrl}
+                alt="Pratinjau latar belakang output"
+                className="h-36 w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-24 items-center justify-center text-xs text-[var(--mimbar-text-muted)]">
+                Wallpaper desktop tidak terdeteksi — pilih gambar latar jika diperlukan.
+              </div>
+            )}
           </div>
         </div>
 

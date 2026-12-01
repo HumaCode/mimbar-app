@@ -41,7 +41,9 @@ export type RemoteCommand =
 
 export const IPC_CHANNELS = {
   APP_GET_VERSION: 'app:get-version',
+  APP_GET_DESKTOP_WALLPAPER: 'app:get-desktop-wallpaper',
   DIALOG_PICK_MEDIA: 'dialog:pick-media',
+  DIALOG_PICK_BACKGROUND: 'dialog:pick-background',
   DIALOG_PICK_AUDIO: 'dialog:pick-audio',
   DIALOG_PICK_AUDIO_LIST: 'dialog:pick-audio-list',
   PRESET_LIST: 'preset:list',
@@ -49,6 +51,7 @@ export const IPC_CHANNELS = {
   PRESET_LOAD: 'preset:load',
   PRESET_REMOVE: 'preset:remove',
   DISPLAY_LIST: 'display:list',
+  DISPLAY_CHANGED: 'display:changed',
   OUTPUT_OPEN: 'output:open',
   OUTPUT_CLOSE: 'output:close',
   OUTPUT_CLOSED_BY_USER: 'output:closed-by-user',
@@ -61,7 +64,9 @@ export const IPC_CHANNELS = {
 
 export interface MimbarApi {
   getAppVersion: () => Promise<string>
+  getDesktopWallpaper: () => Promise<string | null>
   pickMedia: () => Promise<PickedMediaResult | null>
+  pickBackgroundImage: () => Promise<PickedMediaResult | null>
   pickAudio: () => Promise<PickedAudioResult | null>
   pickAudioList: () => Promise<PickedAudioResult[]>
   listPresets: () => Promise<unknown[]>
@@ -69,6 +74,7 @@ export interface MimbarApi {
   loadPreset: (id: string) => Promise<unknown | null>
   removePreset: (id: string) => Promise<void>
   listDisplays: () => Promise<DisplayInfo[]>
+  onDisplaysChanged: (callback: (displays: DisplayInfo[]) => void) => () => void
   openExternalOutput: (displayId: number) => Promise<void>
   closeExternalOutput: () => Promise<void>
   syncOutputState: (state: unknown) => void

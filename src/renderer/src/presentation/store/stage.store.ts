@@ -62,6 +62,9 @@ export interface StageStoreState {
   missingFilesWarning: string[]
   displays: DisplayInfo[]
   targetDisplayId: number | null
+  displaysInitialized: boolean
+  desktopWallpaperUrl: string | null
+  customBackgroundUrl: string | null
   audioDevices: AudioDeviceOption[]
   channelAudioDeviceId?: string
   remoteStatus: RemoteServerStatus
@@ -102,6 +105,10 @@ export interface StageStoreState {
   setChannelAudioDevice: (deviceId?: string) => Promise<void>
   setTargetDisplayId: (displayId: number | null) => void
   refreshDisplays: () => Promise<void>
+  handleDisplaysChanged: (displays: DisplayInfo[], autoOpenOnNewExternal?: boolean) => Promise<void>
+  refreshDesktopWallpaper: () => Promise<void>
+  pickCustomBackground: () => Promise<void>
+  resetCustomBackground: () => void
   refreshAudioDevices: () => Promise<void>
   startRemoteServer: (port?: number) => Promise<void>
   stopRemoteServer: () => Promise<void>
@@ -120,14 +127,39 @@ export function createStageStore(customContainer?: AppContainer) {
   const container = customContainer ?? createAppContainer()
   const initialStage = Stage.create()
 
+  const CUSTOM_BG_STORAGE_KEY = 'mimbar:custom-background-url'
+  const readStoredCustomBackground = (): string | null => {
+    try {
+      return typeof window !== 'undefined' ? window.localStorage.getItem(CUSTOM_BG_STORAGE_KEY) : null
+    } catch {
+      return null
+    }
+  }
+
+  const buildDto = (
+    nextStage: Stage,
+    customBg: string | null,
+    wallpaperBg: string | null,
+  ): StageDto => ({
+    ...toStageDto(nextStage, container.layoutCalculator),
+    desktopBackgroundUrl: customBg ?? wallpaperBg ?? null,
+  })
+
   const syncExternal = (nextDto: StageDto) => {
     if (typeof window !== 'undefined' && window.mimbarApi) {
       window.mimbarApi.syncOutputState(nextDto)
     }
   }
 
+  let readState: (() => StageStoreState) | null = null
+
   const commit = (set: (partial: Partial<StageStoreState>) => void, nextStage: Stage): void => {
-    const nextDto = toStageDto(nextStage, container.layoutCalculator)
+    const current = readState?.()
+    const nextDto = buildDto(
+      nextStage,
+      current?.customBackgroundUrl ?? readStoredCustomBackground(),
+      current?.desktopWallpaperUrl ?? null,
+    )
     set({
       stage: nextStage,
       dto: nextDto,
@@ -136,15 +168,20 @@ export function createStageStore(customContainer?: AppContainer) {
     syncExternal(nextDto)
   }
 
+  const initialCustomBg = readStoredCustomBackground()
+
   const store = create<StageStoreState>((set, get) => ({
     container,
     stage: initialStage,
-    dto: toStageDto(initialStage, container.layoutCalculator),
+    dto: buildDto(initialStage, initialCustomBg, null),
     presets: [],
     presetsLoading: false,
     missingFilesWarning: [],
     displays: [],
     targetDisplayId: null,
+    displaysInitialized: false,
+    desktopWallpaperUrl: null,
+    customBackgroundUrl: initialCustomBg,
     audioDevices: [],
     channelAudioDeviceId: undefined,
     remoteStatus: {
@@ -456,15 +493,81 @@ export function createStageStore(customContainer?: AppContainer) {
       set({ targetDisplayId: displayId })
     },
 
+    handleDisplaysChanged: async (displays, autoOpenOnNewExternal = false) => {
+      const prevDisplays = get().displays
+      const prevInitialized = get().displaysInitialized
+      const prevTarget = get().targetDisplayId
+      const prevIds = new Set(prevDisplays.map((d) => d.id))
+
+      const secondary = displays.find((d) => !d.isPrimary)
+      const newlyAddedExternal = displays.find((d) => !d.isPrimary && !prevIds.has(d.id))
+      const targetStillExists =
+        prevTarget !== null && displays.some((display) => display.id === prevTarget)
+
+      let nextTarget = targetStillExists ? prevTarget : (secondary?.id ?? null)
+      if (newlyAddedExternal) {
+        nextTarget = newlyAddedExternal.id
+      }
+
+      set({
+        displays,
+        targetDisplayId: nextTarget,
+        displaysInitialized: true,
+      })
+
+      if (prevTarget !== null && !targetStillExists) {
+        if (nextTarget !== null && get().stage.outputOpen) {
+          await get().openOutput()
+        } else if (get().stage.outputOpen) {
+          await get().closeOutput()
+        }
+        return
+      }
+
+      const shouldAutoOpen =
+        nextTarget !== null &&
+        ((!prevInitialized && secondary !== undefined) ||
+          (autoOpenOnNewExternal && newlyAddedExternal !== undefined))
+
+      if (shouldAutoOpen) {
+        await get().openOutput()
+      }
+    },
+
     refreshDisplays: async () => {
       if (typeof window === 'undefined' || !window.mimbarApi) return
       const displays = await window.mimbarApi.listDisplays()
-      const currentTarget = get().targetDisplayId
-      const secondary = displays.find((d) => !d.isPrimary)
-      set({
-        displays,
-        targetDisplayId: currentTarget ?? secondary?.id ?? null,
-      })
+      await get().handleDisplaysChanged(displays, false)
+    },
+
+    refreshDesktopWallpaper: async () => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      const wallpaperUrl = await window.mimbarApi.getDesktopWallpaper()
+      set({ desktopWallpaperUrl: wallpaperUrl })
+      commit(set, get().stage)
+    },
+
+    pickCustomBackground: async () => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      const picked = await window.mimbarApi.pickBackgroundImage()
+      if (!picked) return
+      try {
+        window.localStorage.setItem(CUSTOM_BG_STORAGE_KEY, picked.location)
+      } catch {
+        // Abaikan jika storage penuh
+      }
+      set({ customBackgroundUrl: picked.location })
+      commit(set, get().stage)
+    },
+
+    resetCustomBackground: () => {
+      try {
+        window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
+      } catch {
+        // Abaikan
+      }
+      set({ customBackgroundUrl: null })
+      commit(set, get().stage)
     },
 
     refreshAudioDevices: async () => {
@@ -565,7 +668,7 @@ export function createStageStore(customContainer?: AppContainer) {
           container.audioEngine.setSlotVolume(slot.id.value, slot.volume.value)
         }
 
-        const nextDto = toStageDto(loadedStage, container.layoutCalculator)
+        const nextDto = buildDto(loadedStage, get().customBackgroundUrl, get().desktopWallpaperUrl)
         set({
           stage: loadedStage,
           dto: nextDto,
@@ -621,6 +724,8 @@ export function createStageStore(customContainer?: AppContainer) {
       }
     },
   }))
+
+  readState = store.getState
 
   container.audioEngine.setOnTrackEnded(() => {
     const { stage } = store.getState()

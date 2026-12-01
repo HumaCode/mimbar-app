@@ -9,13 +9,15 @@ export async function toggleSlot(
 ): Promise<Stage> {
   const id = SlotId.create(slotId)
   const nextStage = stage.toggleSlot(id)
-  const updatedSlot = nextStage.getSlot(id)
 
-  if (updatedSlot.media) {
-    if (updatedSlot.active) {
-      await mediaPlayer.play(id.value)
+  for (const prevSlot of stage.slots) {
+    const nextSlot = nextStage.getSlot(prevSlot.id)
+    if (!nextSlot.media || prevSlot.active === nextSlot.active) continue
+
+    if (nextSlot.active) {
+      await mediaPlayer.play(nextSlot.id.value)
     } else {
-      await mediaPlayer.pause(id.value)
+      await mediaPlayer.pause(nextSlot.id.value)
     }
   }
 

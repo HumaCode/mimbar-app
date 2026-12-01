@@ -6,7 +6,7 @@ const presetSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   updatedAt: z.string(),
-  layoutMode: z.enum(['columns', 'grid', 'spotlight']).optional(),
+  layoutMode: z.enum(['single', 'columns', 'grid', 'spotlight']).optional(),
   slots: z.array(
     z.object({
       id: z.string().min(1),

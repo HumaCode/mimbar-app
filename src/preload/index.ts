@@ -1,9 +1,11 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_CHANNELS, type MimbarApi, type RemoteCommand } from '@shared/ipc-contract'
+import { IPC_CHANNELS, type DisplayInfo, type MimbarApi, type RemoteCommand } from '@shared/ipc-contract'
 
 const mimbarApi: MimbarApi = {
   getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
+  getDesktopWallpaper: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_DESKTOP_WALLPAPER),
   pickMedia: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_MEDIA),
+  pickBackgroundImage: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_BACKGROUND),
   pickAudio: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_AUDIO),
   pickAudioList: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_AUDIO_LIST),
   listPresets: () => ipcRenderer.invoke(IPC_CHANNELS.PRESET_LIST),
@@ -11,6 +13,12 @@ const mimbarApi: MimbarApi = {
   loadPreset: (id) => ipcRenderer.invoke(IPC_CHANNELS.PRESET_LOAD, id),
   removePreset: (id) => ipcRenderer.invoke(IPC_CHANNELS.PRESET_REMOVE, id),
   listDisplays: () => ipcRenderer.invoke(IPC_CHANNELS.DISPLAY_LIST),
+  onDisplaysChanged: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, displays: DisplayInfo[]) =>
+      callback(displays)
+    ipcRenderer.on(IPC_CHANNELS.DISPLAY_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.DISPLAY_CHANGED, listener)
+  },
   openExternalOutput: (displayId) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_OPEN, displayId),
   closeExternalOutput: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_CLOSE),
   syncOutputState: (state) => ipcRenderer.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, state),

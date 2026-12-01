@@ -56,6 +56,30 @@ export function registerDialogHandlers(): void {
     }
   })
 
+  ipcMain.handle(
+    IPC_CHANNELS.DIALOG_PICK_BACKGROUND,
+    async (): Promise<PickedMediaResult | null> => {
+      const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+      const result = await dialog.showOpenDialog(parentWindow, {
+        title: 'Pilih Gambar Latar Belakang Output',
+        properties: ['openFile'],
+        filters: [{ name: 'Gambar', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+      })
+
+      if (result.canceled || result.filePaths.length === 0) {
+        return null
+      }
+
+      const filePath = result.filePaths[0]
+      const location = mediaPathRegistry.authorize(filePath)
+      return {
+        fileName: basename(filePath),
+        location,
+        mediaType: 'image',
+      }
+    },
+  )
+
   ipcMain.handle(IPC_CHANNELS.DIALOG_PICK_AUDIO, async (): Promise<PickedAudioResult | null> => {
     const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     const result = await dialog.showOpenDialog(parentWindow, {

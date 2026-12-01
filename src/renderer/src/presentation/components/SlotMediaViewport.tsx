@@ -5,9 +5,10 @@ import { useStageStore } from '../store/stage.store'
 interface SlotMediaViewportProps {
   slot: SlotDto
   mode: 'preview' | 'output'
+  desktopBackgroundUrl?: string | null
 }
 
-export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
+export function SlotMediaViewport({ slot, mode, desktopBackgroundUrl }: SlotMediaViewportProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -120,6 +121,15 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
   }, [media?.location, media?.type, mediaPlayer, mode, slot.active, slot.id, slot.videoPaused])
 
   if (!media) {
+    if (mode === 'output' && desktopBackgroundUrl) {
+      return (
+        <img
+          src={desktopBackgroundUrl}
+          alt="Latar belakang desktop"
+          className="h-full w-full object-cover"
+        />
+      )
+    }
     return (
       <div className="flex h-full w-full items-center justify-center rounded-lg bg-[var(--mimbar-surface)] p-4 text-center text-xs text-[var(--mimbar-text-muted)]">
         Belum ada materi dipilih

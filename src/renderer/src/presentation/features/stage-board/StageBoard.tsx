@@ -4,6 +4,7 @@ import { useStageStore } from '../../store/stage.store'
 import { SlotCard } from '../slot-card/SlotCard'
 
 const LAYOUT_OPTIONS: Array<{ value: LayoutMode; label: string }> = [
+  { value: 'single', label: 'Layar Tunggal' },
   { value: 'columns', label: 'Kolom Sejajar' },
   { value: 'grid', label: 'Grid' },
   { value: 'spotlight', label: 'Sorot Utama' },

@@ -35,12 +35,18 @@ function ControlApp() {
   const openOutput = useStageStore((state) => state.openOutput)
   const closeOutput = useStageStore((state) => state.closeOutput)
   const refreshDisplays = useStageStore((state) => state.refreshDisplays)
+  const handleDisplaysChanged = useStageStore((state) => state.handleDisplaysChanged)
+  const refreshDesktopWallpaper = useStageStore((state) => state.refreshDesktopWallpaper)
   const handleRemoteCommand = useStageStore((state) => state.handleRemoteCommand)
 
   useEffect(() => {
     void refreshDisplays()
+    void refreshDesktopWallpaper()
     if (!window.mimbarApi) return
 
+    const unsubDisplays = window.mimbarApi.onDisplaysChanged((displays) => {
+      void handleDisplaysChanged(displays, true)
+    })
     const unsubRemote = window.mimbarApi.onRemoteAction((cmd) => {
       void handleRemoteCommand(cmd)
     })
@@ -49,10 +55,17 @@ function ControlApp() {
     })
 
     return () => {
+      unsubDisplays()
       unsubRemote()
       unsubClosed()
     }
-  }, [closeOutput, handleRemoteCommand, refreshDisplays])
+  }, [
+    closeOutput,
+    handleDisplaysChanged,
+    handleRemoteCommand,
+    refreshDesktopWallpaper,
+    refreshDisplays,
+  ])
 
   const activeCount = dto.slots.filter((slot) => slot.active).length
 

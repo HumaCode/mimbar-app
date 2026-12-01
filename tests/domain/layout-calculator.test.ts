@@ -22,8 +22,18 @@ describe('ColumnsLayoutCalculator', () => {
     })
   })
 
-  it('menghasilkan N kolom sejajar untuk N slot aktif', () => {
+  it('menghasilkan layout tunggal secara default', () => {
     const layout = calculator.calculate(makeSlots(3))
+    expect(layout.mode).toBe('single')
+    expect(layout.columns).toBe(1)
+    expect(layout.rows).toBe(1)
+    expect(layout.cells).toEqual([
+      { slotId: 'slot-1', columnStart: 1, columnSpan: 1, rowStart: 1, rowSpan: 1 },
+    ])
+  })
+
+  it('menghasilkan N kolom sejajar untuk N slot aktif', () => {
+    const layout = calculator.calculate(makeSlots(3), 'columns')
     expect(layout.mode).toBe('columns')
     expect(layout.columns).toBe(3)
     expect(layout.rows).toBe(1)

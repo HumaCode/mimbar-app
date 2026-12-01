@@ -1,6 +1,6 @@
 import type { Slot } from '../entities/slot'
 
-export type LayoutMode = 'columns' | 'grid' | 'spotlight'
+export type LayoutMode = 'single' | 'columns' | 'grid' | 'spotlight'
 
 export interface LayoutCell {
   slotId: string
@@ -22,13 +22,30 @@ export interface LayoutCalculator {
 }
 
 export class ColumnsLayoutCalculator implements LayoutCalculator {
-  calculate(activeSlots: readonly Slot[], mode: LayoutMode = 'columns'): StageLayout {
+  calculate(activeSlots: readonly Slot[], mode: LayoutMode = 'single'): StageLayout {
     if (activeSlots.length === 0) {
       return {
         mode: 'empty',
         columns: 0,
         rows: 0,
         cells: [],
+      }
+    }
+
+    if (mode === 'single') {
+      return {
+        mode: 'single',
+        columns: 1,
+        rows: 1,
+        cells: [
+          {
+            slotId: activeSlots[0].id.value,
+            columnStart: 1,
+            columnSpan: 1,
+            rowStart: 1,
+            rowSpan: 1,
+          },
+        ],
       }
     }
 

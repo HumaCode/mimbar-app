@@ -50,6 +50,7 @@ export interface StageDto {
   outputOpen: boolean
   layoutMode: LayoutMode
   layout: StageLayout
+  desktopBackgroundUrl?: string | null
 }
 
 export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): StageDto {

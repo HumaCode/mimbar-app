@@ -63,7 +63,7 @@ describe('Use Case Stage & Slot', () => {
   it('menambah, mengganti nama, memasang media PDF, memindah halaman, dan toggle slot', async () => {
     const { calls, mediaPlayer, audioEngine, filePicker } = createFakePorts()
 
-    let stage = Stage.create()
+    let stage = Stage.create({ layoutMode: 'columns' })
     stage = addSlot(stage)
     stage = renameSlot(stage, 'slot-2', 'Pemateri 2')
     stage = await assignMedia(stage, 'slot-2', { filePicker, mediaPlayer })
@@ -105,7 +105,7 @@ describe('Use Case Stage & Slot', () => {
 
   it('menghasilkan StageDto dengan layout yang sesuai slot aktif', async () => {
     const { mediaPlayer, filePicker } = createFakePorts()
-    let stage = Stage.create()
+    let stage = Stage.create({ layoutMode: 'columns' })
     stage = addSlot(stage)
     stage = await assignMedia(stage, 'slot-1', { filePicker, mediaPlayer })
     stage = await toggleSlot(stage, 'slot-1', mediaPlayer)
@@ -114,6 +114,23 @@ describe('Use Case Stage & Slot', () => {
     expect(dto.layout.mode).toBe('columns')
     expect(dto.layout.columns).toBe(1)
     expect(dto.layout.cells[0].slotId).toBe('slot-1')
+  })
+
+  it('hanya mengaktifkan satu slot pada mode Layar Tunggal dan menjeda slot sebelumnya', async () => {
+    const { calls, mediaPlayer, filePicker } = createFakePorts()
+    let stage = Stage.create()
+    expect(stage.layoutMode).toBe('single')
+    expect(stage.slots[0].active).toBe(true)
+
+    stage = await assignMedia(stage, 'slot-1', { filePicker, mediaPlayer })
+    stage = addSlot(stage)
+    stage = await assignMedia(stage, 'slot-2', { filePicker, mediaPlayer })
+
+    stage = await toggleSlot(stage, 'slot-2', mediaPlayer)
+    expect(stage.slots[0].active).toBe(false)
+    expect(stage.slots[1].active).toBe(true)
+    expect(calls).toContain('media:pause:slot-1')
+    expect(calls).toContain('media:play:slot-2')
   })
 
   it('mengatur perangkat keluaran audio per slot', async () => {
@@ -128,7 +145,7 @@ describe('Use Case Stage & Slot', () => {
       pauseChannel: () => {},
     }
 
-    let stage = Stage.create()
+    let stage = Stage.create({ layoutMode: 'columns' })
     stage = await setSlotAudioDevice(stage, 'slot-1', 'hdmi-audio-1', audioEngine)
 
     expect(stage.slots[0].audioDeviceId).toBe('hdmi-audio-1')

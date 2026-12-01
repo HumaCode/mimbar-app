@@ -53,13 +53,19 @@ export class Stage {
 
     const selectedExists =
       props?.selectedSlotId && initialSlots.some((slot) => slot.id.equals(props.selectedSlotId!))
+    const selectedSlotId = selectedExists ? props!.selectedSlotId! : initialSlots[0].id
+    const layoutMode = props?.layoutMode ?? 'single'
+    const normalizedSlots =
+      layoutMode === 'single'
+        ? enforceSingleActiveSlot(initialSlots, selectedSlotId, props?.slots === undefined)
+        : initialSlots
 
     return new Stage({
-      slots: Object.freeze([...initialSlots]),
-      selectedSlotId: selectedExists ? props!.selectedSlotId! : initialSlots[0].id,
+      slots: Object.freeze([...normalizedSlots]),
+      selectedSlotId,
       audioChannel: props?.audioChannel ?? AudioChannel.create(),
       outputOpen: props?.outputOpen ?? false,
-      layoutMode: props?.layoutMode ?? 'columns',
+      layoutMode,
     })
   }
 
@@ -81,6 +87,13 @@ export class Stage {
   }
 
   setLayoutMode(layoutMode: LayoutMode): Stage {
+    if (layoutMode === 'single') {
+      const normalized = enforceSingleActiveSlot(this.slots, this.selectedSlotId, true)
+      return this.clone({
+        layoutMode,
+        slots: Object.freeze(normalized),
+      })
+    }
     return this.clone({ layoutMode })
   }
 
@@ -90,8 +103,13 @@ export class Stage {
     }
 
     const nextSlot = slot ?? this.createNextDefaultSlot()
+    const baseSlots =
+      this.layoutMode === 'single' && nextSlot.active
+        ? this.slots.map((existing) => existing.setActive(false))
+        : this.slots
+
     return this.clone({
-      slots: Object.freeze([...this.slots, nextSlot]),
+      slots: Object.freeze([...baseSlots, nextSlot]),
       selectedSlotId: nextSlot.id,
     })
   }
@@ -104,9 +122,13 @@ export class Stage {
 
     const remaining = this.slots.filter((slot) => !slot.id.equals(id))
     const nextSelected = this.selectedSlotId.equals(id) ? remaining[0].id : this.selectedSlotId
+    const finalSlots =
+      this.layoutMode === 'single'
+        ? enforceSingleActiveSlot(remaining, nextSelected, true)
+        : remaining
 
     return this.clone({
-      slots: Object.freeze(remaining),
+      slots: Object.freeze(finalSlots),
       selectedSlotId: nextSelected,
     })
   }
@@ -116,6 +138,14 @@ export class Stage {
   }
 
   toggleSlot(id: SlotId): Stage {
+    this.getSlot(id)
+    if (this.layoutMode === 'single') {
+      const updated = this.slots.map((slot) => slot.setActive(slot.id.equals(id)))
+      return this.clone({
+        slots: Object.freeze(updated),
+        selectedSlotId: id,
+      })
+    }
     return this.mapSlot(id, (slot) => slot.toggle())
   }
 
@@ -240,4 +270,28 @@ export class Stage {
       name: `Materi ${index}`,
     })
   }
+}
+
+function enforceSingleActiveSlot(
+  slots: readonly Slot[],
+  preferredId: SlotId,
+  activateFallbackIfEmpty: boolean,
+): Slot[] {
+  const activeSlots = slots.filter((slot) => slot.active)
+  if (activeSlots.length === 1) {
+    return [...slots]
+  }
+
+  let winnerId: SlotId | undefined
+  if (activeSlots.length > 1) {
+    winnerId = activeSlots.find((slot) => slot.id.equals(preferredId))?.id ?? activeSlots[0].id
+  } else if (activateFallbackIfEmpty && slots.length > 0) {
+    winnerId = slots.find((slot) => slot.id.equals(preferredId))?.id ?? slots[0].id
+  }
+
+  if (!winnerId) {
+    return [...slots]
+  }
+
+  return slots.map((slot) => slot.setActive(slot.id.equals(winnerId)))
 }
