@@ -28,6 +28,51 @@ export class WebFilePicker implements FilePickerPort {
       location: objectUrl,
     }
   }
+
+  async pickAudioList(): Promise<AudioTrack[]> {
+    const files = await openBrowserMultiFileDialog('.mp3,.wav,.ogg,.m4a,.aac,.flac')
+    return files.map((file) => ({
+      fileName: file.name,
+      location: URL.createObjectURL(file),
+    }))
+  }
+}
+
+function openBrowserMultiFileDialog(accept: string): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = accept
+    input.multiple = true
+    input.style.display = 'none'
+
+    let settled = false
+    const finish = (files: File[]) => {
+      if (settled) return
+      settled = true
+      input.remove()
+      resolve(files)
+    }
+
+    input.addEventListener('change', () => {
+      finish(input.files ? [...input.files] : [])
+    })
+
+    window.addEventListener(
+      'focus',
+      () => {
+        setTimeout(() => {
+          if (!settled) {
+            finish(input.files ? [...input.files] : [])
+          }
+        }, 300)
+      },
+      { once: true },
+    )
+
+    document.body.appendChild(input)
+    input.click()
+  })
 }
 
 function openBrowserFileDialog(accept: string): Promise<File | null> {

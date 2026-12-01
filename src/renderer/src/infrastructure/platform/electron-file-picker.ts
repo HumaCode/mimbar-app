@@ -29,4 +29,15 @@ export class ElectronFilePicker implements FilePickerPort {
       location: picked.location,
     }
   }
+
+  async pickAudioList(): Promise<AudioTrack[]> {
+    if (!window.mimbarApi) {
+      throw new Error('Bridge Electron (mimbarApi) tidak tersedia.')
+    }
+    const picked = await window.mimbarApi.pickAudioList()
+    return picked.map((item) => ({
+      fileName: item.fileName,
+      location: item.location,
+    }))
+  }
 }

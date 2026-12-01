@@ -1,5 +1,9 @@
 import type { Stage } from '../../domain/entities/stage'
-import type { LayoutCalculator, StageLayout } from '../../domain/services/layout-calculator'
+import type {
+  LayoutCalculator,
+  LayoutMode,
+  StageLayout,
+} from '../../domain/services/layout-calculator'
 import type { MediaType } from '../../domain/value-objects/media-source'
 
 export interface MediaSourceDto {
@@ -23,6 +27,11 @@ export interface AudioChannelDto {
     fileName: string
     location: string
   }
+  playlist: Array<{
+    fileName: string
+    location: string
+  }>
+  currentTrackIndex: number
   playing: boolean
   volume: number
   loop: boolean
@@ -33,6 +42,7 @@ export interface StageDto {
   selectedSlotId: string
   audioChannel: AudioChannelDto
   outputOpen: boolean
+  layoutMode: LayoutMode
   layout: StageLayout
 }
 
@@ -56,11 +66,14 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
     selectedSlotId: stage.selectedSlotId.value,
     audioChannel: {
       track: stage.audioChannel.track ? { ...stage.audioChannel.track } : undefined,
+      playlist: stage.audioChannel.playlist.map((track) => ({ ...track })),
+      currentTrackIndex: stage.audioChannel.currentTrackIndex,
       playing: stage.audioChannel.playing,
       volume: stage.audioChannel.volume.value,
       loop: stage.audioChannel.loop,
     },
     outputOpen: stage.outputOpen,
-    layout: layoutCalculator.calculate(stage.activeSlots),
+    layoutMode: stage.layoutMode,
+    layout: layoutCalculator.calculate(stage.activeSlots, stage.layoutMode),
   }
 }

@@ -7,6 +7,11 @@ import { SlotId } from '../../domain/value-objects/slot-id'
 import { Volume } from '../../domain/value-objects/volume'
 import type { PresetRepositoryPort } from '../ports/preset-repository.port'
 
+export interface LoadedPresetResult {
+  stage: Stage
+  missingFiles: string[]
+}
+
 export async function savePreset(
   stage: Stage,
   presetMeta: { id: string; name: string },
@@ -16,6 +21,7 @@ export async function savePreset(
     id: presetMeta.id,
     name: presetMeta.name.trim() || 'Preset tanpa nama',
     updatedAt: new Date().toISOString(),
+    layoutMode: stage.layoutMode,
     slots: stage.slots.map((slot) => ({
       id: slot.id.value,
       name: slot.name,
@@ -33,6 +39,8 @@ export async function savePreset(
     })),
     audioChannel: {
       track: stage.audioChannel.track ? { ...stage.audioChannel.track } : undefined,
+      playlist: stage.audioChannel.playlist.map((track) => ({ ...track })),
+      currentTrackIndex: stage.audioChannel.currentTrackIndex,
       volume: stage.audioChannel.volume.value,
       loop: stage.audioChannel.loop,
     },
@@ -42,10 +50,10 @@ export async function savePreset(
   return preset
 }
 
-export async function loadPreset(
+export async function loadPresetWithReport(
   presetId: string,
   repository: PresetRepositoryPort,
-): Promise<Stage | null> {
+): Promise<LoadedPresetResult | null> {
   const preset = await repository.load(presetId)
   if (!preset) {
     return null
@@ -64,14 +72,28 @@ export async function loadPreset(
 
   const audioChannel = AudioChannel.create({
     track: preset.audioChannel.track,
+    playlist: preset.audioChannel.playlist,
+    currentTrackIndex: preset.audioChannel.currentTrackIndex,
     volume: Volume.create(preset.audioChannel.volume),
     loop: preset.audioChannel.loop,
     playing: false,
   })
 
-  return Stage.create({
-    slots,
-    audioChannel,
-    outputOpen: false,
-  })
+  return {
+    stage: Stage.create({
+      slots,
+      audioChannel,
+      layoutMode: preset.layoutMode ?? 'columns',
+      outputOpen: false,
+    }),
+    missingFiles: preset.missingFiles ?? [],
+  }
+}
+
+export async function loadPreset(
+  presetId: string,
+  repository: PresetRepositoryPort,
+): Promise<Stage | null> {
+  const result = await loadPresetWithReport(presetId, repository)
+  return result ? result.stage : null
 }

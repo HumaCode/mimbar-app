@@ -16,6 +16,7 @@ export function OutputView() {
   }
 
   const activeSlots = dto.slots.filter((slot) => slot.active)
+  const cellMap = new Map(dto.layout.cells.map((cell) => [cell.slotId, cell]))
   const hasTrack = Boolean(dto.audioChannel.track)
 
   return (
@@ -39,55 +40,67 @@ export function OutputView() {
         <div
           className="grid flex-1 gap-2 p-2"
           style={{
-            gridTemplateColumns: `repeat(${dto.layout.columns}, minmax(0, 1fr))`,
+            gridTemplateColumns: `repeat(${Math.max(1, dto.layout.columns)}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${Math.max(1, dto.layout.rows)}, minmax(0, 1fr))`,
           }}
         >
-          {activeSlots.map((slot) => (
-            <div
-              key={slot.id}
-              className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs"
-            >
-              <SlotMediaViewport slot={slot} mode="output" />
-
-              {/* Label nama slot & kontrol halaman PDF saat HUD tampil */}
+          {activeSlots.map((slot) => {
+            const cell = cellMap.get(slot.id)
+            return (
               <div
-                className={`pointer-events-auto absolute top-3 left-3 flex items-center gap-2 rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/90 px-3 py-1 text-xs font-medium text-[var(--mimbar-text)] shadow-xs backdrop-blur-xs transition-opacity duration-200 ${
-                  hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
-                }`}
-              >
-                <span>{slot.name}</span>
-                {slot.media?.type === 'pdf' && (
-                  <div className="ml-1 flex items-center gap-1 border-l border-[var(--mimbar-border)] pl-2">
-                    <button
-                      type="button"
-                      aria-label={`Halaman sebelumnya ${slot.name}`}
-                      disabled={slot.page <= 1}
-                      onClick={() => stepPdfPage(slot.id, -1)}
-                      className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
-                    >
-                      ‹
-                    </button>
-                    <span className="tabular-nums">
-                      {slot.media.totalPages
-                        ? `${slot.page}/${slot.media.totalPages}`
-                        : `Hal ${slot.page}`}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Halaman berikutnya ${slot.name}`}
-                      disabled={
-                        slot.media.totalPages !== undefined && slot.page >= slot.media.totalPages
+                key={slot.id}
+                style={
+                  cell
+                    ? {
+                        gridColumn: `${cell.columnStart} / span ${cell.columnSpan}`,
+                        gridRow: `${cell.rowStart} / span ${cell.rowSpan}`,
                       }
-                      onClick={() => stepPdfPage(slot.id, 1)}
-                      className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
-                    >
-                      ›
-                    </button>
-                  </div>
-                )}
+                    : undefined
+                }
+                className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs"
+              >
+                <SlotMediaViewport slot={slot} mode="output" />
+
+                {/* Label nama slot & kontrol halaman PDF saat HUD tampil */}
+                <div
+                  className={`pointer-events-auto absolute top-3 left-3 flex items-center gap-2 rounded-full border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/90 px-3 py-1 text-xs font-medium text-[var(--mimbar-text)] shadow-xs backdrop-blur-xs transition-opacity duration-200 ${
+                    hudVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+                  }`}
+                >
+                  <span>{slot.name}</span>
+                  {slot.media?.type === 'pdf' && (
+                    <div className="ml-1 flex items-center gap-1 border-l border-[var(--mimbar-border)] pl-2">
+                      <button
+                        type="button"
+                        aria-label={`Halaman sebelumnya ${slot.name}`}
+                        disabled={slot.page <= 1}
+                        onClick={() => stepPdfPage(slot.id, -1)}
+                        className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
+                      >
+                        ‹
+                      </button>
+                      <span className="tabular-nums">
+                        {slot.media.totalPages
+                          ? `${slot.page}/${slot.media.totalPages}`
+                          : `Hal ${slot.page}`}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Halaman berikutnya ${slot.name}`}
+                        disabled={
+                          slot.media.totalPages !== undefined && slot.page >= slot.media.totalPages
+                        }
+                        onClick={() => stepPdfPage(slot.id, 1)}
+                        className="rounded px-1.5 py-0.5 hover:bg-[var(--mimbar-surface)] disabled:opacity-40"
+                      >
+                        ›
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

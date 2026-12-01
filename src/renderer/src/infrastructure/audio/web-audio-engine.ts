@@ -15,6 +15,11 @@ export class WebAudioEngine implements AudioEnginePort {
   private channelAudio: HTMLAudioElement | null = null
   private channelGain: GainNode | null = null
   private channelVolume = 80
+  private onEndedCallback: (() => void) | null = null
+
+  setOnTrackEnded(callback: (() => void) | null): void {
+    this.onEndedCallback = callback
+  }
 
   attachSlotElement(slotId: string, element: HTMLMediaElement): void {
     const existing = this.slotChains.get(slotId)
@@ -120,6 +125,9 @@ export class WebAudioEngine implements AudioEnginePort {
 
     const audio = new Audio()
     audio.preload = 'auto'
+    audio.addEventListener('ended', () => {
+      this.onEndedCallback?.()
+    })
     this.channelAudio = audio
 
     const ctx = this.ensureContext()

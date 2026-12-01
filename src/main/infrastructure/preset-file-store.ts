@@ -6,6 +6,7 @@ const presetSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   updatedAt: z.string(),
+  layoutMode: z.enum(['columns', 'grid', 'spotlight']).optional(),
   slots: z.array(
     z.object({
       id: z.string().min(1),
@@ -30,6 +31,15 @@ const presetSchema = z.object({
         location: z.string().min(1),
       })
       .optional(),
+    playlist: z
+      .array(
+        z.object({
+          fileName: z.string().min(1),
+          location: z.string().min(1),
+        }),
+      )
+      .optional(),
+    currentTrackIndex: z.number().int().min(0).optional(),
     volume: z.number().min(0).max(100),
     loop: z.boolean(),
   }),

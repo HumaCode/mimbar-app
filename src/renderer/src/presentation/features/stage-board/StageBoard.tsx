@@ -1,10 +1,19 @@
 import { MAX_SLOTS } from '../../../domain/entities/stage'
+import type { LayoutMode } from '../../../domain/services/layout-calculator'
 import { useStageStore } from '../../store/stage.store'
 import { SlotCard } from '../slot-card/SlotCard'
+
+const LAYOUT_OPTIONS: Array<{ value: LayoutMode; label: string }> = [
+  { value: 'columns', label: 'Kolom Sejajar' },
+  { value: 'grid', label: 'Grid' },
+  { value: 'spotlight', label: 'Sorot Utama' },
+]
 
 export function StageBoard() {
   const slots = useStageStore((state) => state.dto.slots)
   const selectedSlotId = useStageStore((state) => state.dto.selectedSlotId)
+  const layoutMode = useStageStore((state) => state.dto.layoutMode)
+  const setLayoutMode = useStageStore((state) => state.setLayoutMode)
   const addSlot = useStageStore((state) => state.addSlot)
 
   const canAdd = slots.length < MAX_SLOTS
@@ -12,6 +21,33 @@ export function StageBoard() {
 
   return (
     <section aria-label="Papan kontrol slot" className="flex-1 overflow-y-auto p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-[var(--mimbar-text-muted)]">
+          Pilih dan atur materi per slot. Klik kartu untuk memilih slot target pintasan.
+        </p>
+
+        <div
+          role="group"
+          aria-label="Tata letak layar output"
+          className="inline-flex items-center gap-1 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] p-1"
+        >
+          {LAYOUT_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => setLayoutMode(option.value)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                layoutMode === option.value
+                  ? 'bg-[var(--mimbar-card)] text-[var(--mimbar-text)] shadow-xs'
+                  : 'text-[var(--mimbar-text-muted)] hover:text-[var(--mimbar-text)]'
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {slots.map((slot, index) => (
           <SlotCard

@@ -21,10 +21,104 @@ export async function assignAudioTrack(
   return nextStage
 }
 
+export async function addAudioTracks(
+  stage: Stage,
+  deps: {
+    filePicker: FilePickerPort
+    audioEngine: AudioEnginePort
+  },
+  providedTracks?: AudioTrack[],
+): Promise<Stage> {
+  const tracks =
+    providedTracks ??
+    (deps.filePicker.pickAudioList
+      ? await deps.filePicker.pickAudioList()
+      : await pickSingleAsList(deps.filePicker))
+  if (tracks.length === 0) {
+    return stage
+  }
+
+  const hadTrack = Boolean(stage.audioChannel.track)
+  const nextStage = stage.addAudioTracks(tracks)
+  if (!hadTrack && nextStage.audioChannel.track) {
+    await deps.audioEngine.loadTrack?.(nextStage.audioChannel.track)
+  }
+  return nextStage
+}
+
+export async function selectAudioTrack(
+  stage: Stage,
+  index: number,
+  audioEngine: AudioEnginePort,
+): Promise<Stage> {
+  const nextStage = stage.selectAudioTrack(index)
+  const track = nextStage.audioChannel.track
+  if (track) {
+    await audioEngine.loadTrack?.(track)
+    if (nextStage.audioChannel.playing) {
+      await audioEngine.playChannel(
+        nextStage.audioChannel.playlist.length <= 1 && nextStage.audioChannel.loop,
+      )
+    }
+  }
+  return nextStage
+}
+
+export async function nextAudioTrack(stage: Stage, audioEngine: AudioEnginePort): Promise<Stage> {
+  const nextStage = stage.nextAudioTrack()
+  const track = nextStage.audioChannel.track
+  if (track) {
+    await audioEngine.loadTrack?.(track)
+    if (nextStage.audioChannel.playing) {
+      await audioEngine.playChannel(
+        nextStage.audioChannel.playlist.length <= 1 && nextStage.audioChannel.loop,
+      )
+    }
+  }
+  return nextStage
+}
+
+export async function previousAudioTrack(
+  stage: Stage,
+  audioEngine: AudioEnginePort,
+): Promise<Stage> {
+  const nextStage = stage.previousAudioTrack()
+  const track = nextStage.audioChannel.track
+  if (track) {
+    await audioEngine.loadTrack?.(track)
+    if (nextStage.audioChannel.playing) {
+      await audioEngine.playChannel(
+        nextStage.audioChannel.playlist.length <= 1 && nextStage.audioChannel.loop,
+      )
+    }
+  }
+  return nextStage
+}
+
+export async function removeAudioTrack(
+  stage: Stage,
+  index: number,
+  audioEngine: AudioEnginePort,
+): Promise<Stage> {
+  const prevTrack = stage.audioChannel.track
+  const nextStage = stage.removeAudioTrack(index)
+  const nextTrack = nextStage.audioChannel.track
+
+  if (!nextTrack) {
+    audioEngine.pauseChannel()
+  } else if (nextTrack.location !== prevTrack?.location) {
+    await audioEngine.loadTrack?.(nextTrack)
+  }
+
+  return nextStage
+}
+
 export async function playAudio(stage: Stage, audioEngine: AudioEnginePort): Promise<Stage> {
   const nextStage = stage.playAudio()
   if (nextStage.audioChannel.playing) {
-    await audioEngine.playChannel(nextStage.audioChannel.loop)
+    const singleTrackLoop =
+      nextStage.audioChannel.playlist.length <= 1 && nextStage.audioChannel.loop
+    await audioEngine.playChannel(singleTrackLoop)
   }
   return nextStage
 }
@@ -48,6 +142,12 @@ export function setAudioVolume(
 
 export function setAudioLoop(stage: Stage, loop: boolean, audioEngine: AudioEnginePort): Stage {
   const nextStage = stage.setAudioLoop(loop)
-  audioEngine.setChannelLoop?.(loop)
+  const singleTrackLoop = nextStage.audioChannel.playlist.length <= 1 && loop
+  audioEngine.setChannelLoop?.(singleTrackLoop)
   return nextStage
+}
+
+async function pickSingleAsList(filePicker: FilePickerPort): Promise<AudioTrack[]> {
+  const single = await filePicker.pickAudio()
+  return single ? [single] : []
 }

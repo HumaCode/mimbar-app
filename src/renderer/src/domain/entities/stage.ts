@@ -1,4 +1,5 @@
 import { MinimumSlotRequiredError, SlotLimitReachedError, SlotNotFoundError } from '../errors'
+import type { LayoutMode } from '../services/layout-calculator'
 import { MediaSource } from '../value-objects/media-source'
 import { SlotId } from '../value-objects/slot-id'
 import { Volume } from '../value-objects/volume'
@@ -13,6 +14,7 @@ export interface StageProps {
   selectedSlotId?: SlotId
   audioChannel?: AudioChannel
   outputOpen?: boolean
+  layoutMode?: LayoutMode
 }
 
 export class Stage {
@@ -20,17 +22,20 @@ export class Stage {
   readonly selectedSlotId: SlotId
   readonly audioChannel: AudioChannel
   readonly outputOpen: boolean
+  readonly layoutMode: LayoutMode
 
   private constructor(props: {
     slots: readonly Slot[]
     selectedSlotId: SlotId
     audioChannel: AudioChannel
     outputOpen: boolean
+    layoutMode: LayoutMode
   }) {
     this.slots = props.slots
     this.selectedSlotId = props.selectedSlotId
     this.audioChannel = props.audioChannel
     this.outputOpen = props.outputOpen
+    this.layoutMode = props.layoutMode
   }
 
   static create(props?: Partial<StageProps>): Stage {
@@ -54,6 +59,7 @@ export class Stage {
       selectedSlotId: selectedExists ? props!.selectedSlotId! : initialSlots[0].id,
       audioChannel: props?.audioChannel ?? AudioChannel.create(),
       outputOpen: props?.outputOpen ?? false,
+      layoutMode: props?.layoutMode ?? 'columns',
     })
   }
 
@@ -71,12 +77,11 @@ export class Stage {
 
   selectSlot(id: SlotId): Stage {
     this.getSlot(id)
-    return new Stage({
-      slots: this.slots,
-      selectedSlotId: id,
-      audioChannel: this.audioChannel,
-      outputOpen: this.outputOpen,
-    })
+    return this.clone({ selectedSlotId: id })
+  }
+
+  setLayoutMode(layoutMode: LayoutMode): Stage {
+    return this.clone({ layoutMode })
   }
 
   addSlot(slot?: Slot): Stage {
@@ -85,11 +90,9 @@ export class Stage {
     }
 
     const nextSlot = slot ?? this.createNextDefaultSlot()
-    return new Stage({
+    return this.clone({
       slots: Object.freeze([...this.slots, nextSlot]),
       selectedSlotId: nextSlot.id,
-      audioChannel: this.audioChannel,
-      outputOpen: this.outputOpen,
     })
   }
 
@@ -102,11 +105,9 @@ export class Stage {
     const remaining = this.slots.filter((slot) => !slot.id.equals(id))
     const nextSelected = this.selectedSlotId.equals(id) ? remaining[0].id : this.selectedSlotId
 
-    return new Stage({
+    return this.clone({
       slots: Object.freeze(remaining),
       selectedSlotId: nextSelected,
-      audioChannel: this.audioChannel,
-      outputOpen: this.outputOpen,
     })
   }
 
@@ -135,60 +136,72 @@ export class Stage {
   }
 
   assignAudioTrack(track: AudioTrack): Stage {
-    return this.withAudioChannel(this.audioChannel.assignTrack(track))
+    return this.clone({ audioChannel: this.audioChannel.assignTrack(track) })
+  }
+
+  addAudioTracks(tracks: AudioTrack[]): Stage {
+    return this.clone({ audioChannel: this.audioChannel.addTracks(tracks) })
+  }
+
+  removeAudioTrack(index: number): Stage {
+    return this.clone({ audioChannel: this.audioChannel.removeTrack(index) })
+  }
+
+  selectAudioTrack(index: number): Stage {
+    return this.clone({ audioChannel: this.audioChannel.selectTrack(index) })
+  }
+
+  nextAudioTrack(): Stage {
+    return this.clone({ audioChannel: this.audioChannel.nextTrack() })
+  }
+
+  previousAudioTrack(): Stage {
+    return this.clone({ audioChannel: this.audioChannel.previousTrack() })
   }
 
   playAudio(): Stage {
-    return this.withAudioChannel(this.audioChannel.play())
+    return this.clone({ audioChannel: this.audioChannel.play() })
   }
 
   pauseAudio(): Stage {
-    return this.withAudioChannel(this.audioChannel.pause())
+    return this.clone({ audioChannel: this.audioChannel.pause() })
   }
 
   setAudioVolume(volume: Volume): Stage {
-    return this.withAudioChannel(this.audioChannel.setVolume(volume))
+    return this.clone({ audioChannel: this.audioChannel.setVolume(volume) })
   }
 
   setAudioLoop(loop: boolean): Stage {
-    return this.withAudioChannel(this.audioChannel.setLoop(loop))
+    return this.clone({ audioChannel: this.audioChannel.setLoop(loop) })
   }
 
   openOutput(): Stage {
-    return new Stage({
-      slots: this.slots,
-      selectedSlotId: this.selectedSlotId,
-      audioChannel: this.audioChannel,
-      outputOpen: true,
-    })
+    return this.clone({ outputOpen: true })
   }
 
   closeOutput(): Stage {
-    return new Stage({
-      slots: this.slots,
-      selectedSlotId: this.selectedSlotId,
-      audioChannel: this.audioChannel,
-      outputOpen: false,
-    })
+    return this.clone({ outputOpen: false })
   }
 
   private mapSlot(id: SlotId, transform: (slot: Slot) => Slot): Stage {
     this.getSlot(id)
     const updated = this.slots.map((slot) => (slot.id.equals(id) ? transform(slot) : slot))
-    return new Stage({
-      slots: Object.freeze(updated),
-      selectedSlotId: this.selectedSlotId,
-      audioChannel: this.audioChannel,
-      outputOpen: this.outputOpen,
-    })
+    return this.clone({ slots: Object.freeze(updated) })
   }
 
-  private withAudioChannel(audioChannel: AudioChannel): Stage {
+  private clone(overrides: {
+    slots?: readonly Slot[]
+    selectedSlotId?: SlotId
+    audioChannel?: AudioChannel
+    outputOpen?: boolean
+    layoutMode?: LayoutMode
+  }): Stage {
     return new Stage({
-      slots: this.slots,
-      selectedSlotId: this.selectedSlotId,
-      audioChannel,
-      outputOpen: this.outputOpen,
+      slots: overrides.slots ?? this.slots,
+      selectedSlotId: overrides.selectedSlotId ?? this.selectedSlotId,
+      audioChannel: overrides.audioChannel ?? this.audioChannel,
+      outputOpen: overrides.outputOpen ?? this.outputOpen,
+      layoutMode: overrides.layoutMode ?? this.layoutMode,
     })
   }
 

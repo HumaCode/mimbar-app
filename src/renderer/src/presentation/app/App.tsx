@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AudioDock } from '../features/audio-dock/AudioDock'
 import { OutputView } from '../features/output-view/OutputView'
+import { PresetsView } from '../features/presets/PresetsView'
 import { StageBoard } from '../features/stage-board/StageBoard'
 import { useHotkeys } from '../hooks/use-hotkeys'
 import { useStageStore } from '../store/stage.store'
@@ -14,6 +15,8 @@ export function App() {
   const dto = useStageStore((state) => state.dto)
   const errorMessage = useStageStore((state) => state.errorMessage)
   const clearError = useStageStore((state) => state.clearError)
+  const missingFilesWarning = useStageStore((state) => state.missingFilesWarning)
+  const clearMissingFilesWarning = useStageStore((state) => state.clearMissingFilesWarning)
   const openOutput = useStageStore((state) => state.openOutput)
 
   const activeCount = dto.slots.filter((slot) => slot.active).length
@@ -101,6 +104,22 @@ export function App() {
           </div>
         )}
 
+        {activeTab !== 'preset' && missingFilesWarning.length > 0 && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 border-b border-[var(--mimbar-border)] bg-[var(--mimbar-accent-soft)] px-6 py-2.5 text-xs text-[var(--mimbar-text)]"
+          >
+            <span>Sebagian file preset tidak ditemukan: {missingFilesWarning.join(', ')}</span>
+            <button
+              type="button"
+              onClick={clearMissingFilesWarning}
+              className="rounded px-2 py-0.5 font-medium hover:bg-[var(--mimbar-card)]"
+            >
+              Tutup
+            </button>
+          </div>
+        )}
+
         {activeTab === 'panggung' && (
           <>
             <StageBoard />
@@ -108,17 +127,7 @@ export function App() {
           </>
         )}
 
-        {activeTab === 'preset' && (
-          <section className="flex flex-1 items-center justify-center p-8">
-            <div className="max-w-md rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-6 text-center">
-              <h3 className="text-sm font-semibold">Preset Acara (Fase 2)</h3>
-              <p className="mt-2 text-xs leading-relaxed text-[var(--mimbar-text-muted)]">
-                Penyimpanan dan pemuatan susunan slot acara dijadwalkan pada Fase 2. Fondasi
-                penyimpanan lokal sudah disiapkan.
-              </p>
-            </div>
-          </section>
-        )}
+        {activeTab === 'preset' && <PresetsView onLoaded={() => setActiveTab('panggung')} />}
 
         {activeTab === 'pengaturan' && (
           <section className="flex-1 overflow-y-auto p-6">

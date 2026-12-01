@@ -75,4 +75,22 @@ export function registerDialogHandlers(): void {
       location,
     }
   })
+
+  ipcMain.handle(IPC_CHANNELS.DIALOG_PICK_AUDIO_LIST, async (): Promise<PickedAudioResult[]> => {
+    const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+    const result = await dialog.showOpenDialog(parentWindow, {
+      title: 'Tambah Lagu ke Playlist Musik Latar',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'] }],
+    })
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return []
+    }
+
+    return result.filePaths.map((filePath) => ({
+      fileName: basename(filePath),
+      location: mediaPathRegistry.authorize(filePath),
+    }))
+  })
 }
