@@ -15,6 +15,10 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     location: string
     message: string
   } | null>(null)
+  const [videoDurationState, setVideoDurationState] = useState<{
+    location: string
+    duration: number
+  } | null>(null)
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>({
     width: 0,
     height: 0,
@@ -180,17 +184,56 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
     )
   }
 
+  const videoDuration =
+    media && videoDurationState?.location === media.location ? videoDurationState.duration : null
+
   return (
-    <div className="flex h-full w-full items-center justify-center overflow-hidden">
+    <div
+      className="relative flex h-full w-full items-center justify-center overflow-hidden"
+      onMouseEnter={() => {
+        if (mode === 'preview' && videoRef.current?.paused) {
+          void videoRef.current.play().catch(() => {})
+        }
+      }}
+      onMouseLeave={() => {
+        if (mode === 'preview' && videoRef.current && !videoRef.current.paused) {
+          videoRef.current.pause()
+        }
+      }}
+    >
       <video
         ref={videoRef}
         src={media.location}
         loop
+        autoPlay={mode === 'output' && slot.active}
         muted={mode === 'preview'}
         playsInline
-        preload="metadata"
+        preload="auto"
         style={mediaTransform}
         className="max-h-full max-w-full object-contain transition-transform duration-150"
+        onLoadedData={(event) => {
+          const el = event.currentTarget
+          if (Number.isFinite(el.duration) && el.duration > 0) {
+            setVideoDurationState({ location: media.location, duration: el.duration })
+          }
+          if (
+            mode === 'preview' &&
+            el.currentTime === 0 &&
+            Number.isFinite(el.duration) &&
+            el.duration > 0.2
+          ) {
+            el.currentTime = Math.min(1, el.duration * 0.15)
+          }
+        }}
+        onLoadedData={(event) => {
+          const el = event.currentTarget
+          if (Number.isFinite(el.duration) && el.duration > 0) {
+            setVideoDurationState({ location: media.location, duration: el.duration })
+          }
+          if (mode === 'preview' && el.currentTime === 0 && Number.isFinite(el.duration) && el.duration > 0.2) {
+            el.currentTime = Math.min(1, el.duration * 0.15)
+          }
+        }}
         onError={() =>
           setMediaErrorState({
             location: media.location,
@@ -198,6 +241,18 @@ export function SlotMediaViewport({ slot, mode }: SlotMediaViewportProps) {
           })
         }
       />
+      {mode === 'preview' && (
+        <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-[var(--mimbar-text)]/75 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white tabular-nums">
+          VIDEO{videoDuration !== null ? ` · ${formatDuration(videoDuration)}` : ''}
+        </span>
+      )}
     </div>
   )
+}
+
+function formatDuration(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+  const mins = Math.floor(total / 60)
+  const secs = total % 60
+  return `${mins}:${String(secs).padStart(2, '0')}`
 }

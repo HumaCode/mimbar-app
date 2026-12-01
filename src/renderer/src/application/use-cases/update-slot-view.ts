@@ -23,4 +23,3 @@ export function setSlotFitMode(stage: Stage, slotId: string, fitMode: SlotFitMod
 export function resetSlotView(stage: Stage, slotId: string): Stage {
   return stage.resetSlotView(SlotId.create(slotId))
 }
-
