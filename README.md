@@ -1,63 +1,115 @@
-# MIMBAR
-
-**MIMBAR** adalah aplikasi desktop offline untuk operator acara (forum, seminar, rapat besar) yang menampilkan beberapa sumber materi sekaligus (PDF, gambar, video) dalam satu layar terbagi (_split screen_), lengkap dengan jalur musik latar independen, preset acara, dukungan multi-monitor, dan kontrol jarak jauh dari HP melalui jaringan lokal.
-
----
-
-## Fitur Utama
-
-- **1–6 Slot Materi Independen:** Mendukung file **PDF** (dengan navigasi halaman langsung), **gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan _loop_ otomatis saat aktif).
-- **Tata Letak Output Otomatis:**
-  - **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar)
-  - **Grid** (penataan baris & kolom seimbang)
-  - **Sorot Utama** (1 slot utama besar di kiri + slot pendukung di kanan)
-- **Kontrol Audio Terpisah:** Volume `0–100%` per slot, jalur **Musik Latar** terpisah dengan dukungan **playlist** (multi-lagu, putar/jeda, ulangi, lanjut otomatis), serta pemilihan perangkat keluaran audio (`setSinkId`) per slot dan musik latar.
-- **Layar Output & HUD Otomatis:** Output fullscreen berlatar abu-abu hangat terang dengan HUD kontrol yang muncul saat mouse bergerak atau tombol ditekan dan menghilang otomatis.
-- **Multi-Monitor:** Mendukung tampilan output pada monitor kedua sebagai jendela terpisah atau fullscreen overlay pada layar yang sama.
-- **Preset Acara:** Simpan dan muat ulang susunan slot, layout, volume, serta playlist musik latar (termasuk validasi file yang hilang).
-- **Kontrol Jarak Jauh dari HP:** Server HTTP + WebSocket lokal bawaan untuk mengendalikan slot, volume, halaman PDF, musik latar, dan output melalui browser HP di jaringan Wi-Fi/LAN yang sama.
-- **Keamanan & Offline Penuh:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP ketat, worker PDF lokal (`pdfjs-dist`), dan akses file lokal terbatas via protokol `media://`.
+<div align="center">
+  <img src="build/icon.png" alt="MIMBAR Logo" width="88" height="88" />
+  <h1>MIMBAR</h1>
+  <p>
+    <strong>Aplikasi Multimedia Split-Layar Offline untuk Operator Acara, Forum, Seminar &amp; Rapat Besar</strong>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-4C7C73?style=flat-square" alt="Platform Windows | Linux" />
+    <img src="https://img.shields.io/badge/Electron-45-272724?style=flat-square&logo=electron&logoColor=white" alt="Electron 45" />
+    <img src="https://img.shields.io/badge/React-19-4C7C73?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-272724?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript Strict" />
+    <img src="https://img.shields.io/badge/Mode-100%25%20Offline-4C7C73?style=flat-square" alt="100% Offline" />
+  </p>
+</div>
 
 ---
 
-## Prasyarat Sistem
+**MIMBAR** memisahkan **Papan Kontrol Operator** (di layar laptop) dengan **Layar Output Audiens** (di proyektor / TV / monitor kedua), sehingga operator dapat menyiapkan materi PDF, gambar, video, volume, serta musik latar tanpa terlihat oleh peserta acara.
 
-- **OS Sasaran:** Windows 10 / 11 (x64)
+---
+
+## ✨ Fitur Utama
+
+| Fitur                                 | Ringkasan                                                                                                                                                                                                                                                     |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1–6 Slot Materi Independen**        | Mendukung **PDF** (navigasi halaman cepat dengan _double-buffered_ & _prefetch_), **Gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **Video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan _loop_ otomatis & kontrol putar/jeda). |
+| **4 Mode Tata Letak Output**          | **Layar Tunggal**, **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar), **Grid** seimbang, dan **Sorot Utama** (1 slot utama besar + slot pendukung).                                                                                                   |
+| **Audio & Musik Latar Terpisah**      | Volume `0–100%` per slot, jalur **Musik Latar** dengan **playlist** multi-lagu, putar/jeda, ulangi, lanjut otomatis, serta pemilihan perangkat audio (`setSinkId`).                                                                                           |
+| **Multi-Monitor & Mode Extend**       | Saat terhubung ke proyektor/HDMI (mode **Extend**), output tampil fullscreen bersih di proyektor sementara laptop tetap menampilkan Papan Kontrol.                                                                                                            |
+| **Latar Belakang Saat Slot Kosong**   | Otomatis menampilkan wallpaper desktop Windows atau gambar latar kustom yang dipilih di **Pengaturan**.                                                                                                                                                       |
+| **Preset Acara**                      | Simpan dan muat ulang susunan slot, layout, volume, serta playlist musik latar dalam format JSON (lengkap dengan deteksi file hilang).                                                                                                                        |
+| **Remote Control via HP (Wi-Fi/LAN)** | Server HTTP + WebSocket lokal bawaan (`port 4120`) untuk mengontrol slot, PDF, musik latar, volume, dan output dari browser HP di jaringan yang sama.                                                                                                         |
+| **Keamanan & Offline Penuh**          | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP ketat, worker PDF lokal (`pdfjs-dist`), dan protokol `media://` terbatas.                                                                                                            |
+
+---
+
+## 📦 Instalasi untuk Pengguna (Tanpa Coding)
+
+Pilih panduan sesuai sistem operasi laptop yang akan digunakan:
+
+### 🪟 Windows (10 / 11 — 64-bit)
+
+Hasil build tersedia di folder `release/`:
+
+1. **Cara 1 — Installer (`MIMBAR Setup 0.1.0.exe`)** _(Disarankan)_
+   - Klik dua kali **`MIMBAR Setup 0.1.0.exe`**.
+   - Ikuti wizard instalasi (bisa memilih folder tujuan dan membuat shortcut di Desktop / Start Menu).
+2. **Cara 2 — Portable (`MIMBAR 0.1.0.exe`)**
+   - Salin file **`MIMBAR 0.1.0.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
+
+> [!NOTE]
+> Jika muncul peringatan **Windows SmartScreen** (_"Windows protected your PC"_) saat pertama kali membuka aplikasi, klik **More info** lalu pilih **Run anyway**.
+
+---
+
+### 🐧 Linux (Ubuntu, Debian, Mint, Fedora, Arch, dll.)
+
+Setelah dibuild di lingkungan Linux (`pnpm package:linux`), tersedia dua pilihan paket di folder `release/`:
+
+1. **Cara 1 — AppImage (Semua Distro, Tanpa Install)** _(Disarankan)_
+
+   ```bash
+   chmod +x MIMBAR-0.1.0.AppImage
+   ./MIMBAR-0.1.0.AppImage
+   ```
+
+   > Jika distro Anda (misalnya Ubuntu 22.04/24.04) belum menyertakan FUSE untuk AppImage, pasang `libfuse2` atau jalankan dengan `--appimage-extract-and-run`:
+   >
+   > ```bash
+   > ./MIMBAR-0.1.0.AppImage --appimage-extract-and-run
+   > ```
+
+2. **Cara 2 — Paket `.deb` (Ubuntu / Debian / Linux Mint)**
+   ```bash
+   sudo apt install ./mimbar_0.1.0_amd64.deb
+   ```
+   Setelah terpasang, buka **MIMBAR** dari menu aplikasi atau jalankan `mimbar` di terminal.
+
+> [!TIP]
+> **Tips Presentasi dengan Proyektor (HDMI):**
+> Gunakan mode layar **Extend** (di Windows tekan `Win + P` → pilih **Extend**), **jangan Duplicate**, agar Papan Kontrol Operator tetap di laptop dan proyektor hanya menayangkan materi output secara fullscreen.
+
+---
+
+## 🛠️ Panduan Developer (Build dari Source)
+
+### Prasyarat
+
 - **Node.js:** v24 LTS atau lebih baru
-- **pnpm:** v12 (dapat diaktifkan lewat Corepack)
+- **pnpm:** v12 (aktifkan lewat Corepack bila belum tersedia)
 
-Aktifkan `pnpm` bila belum terpasang:
-
-```powershell
+```bash
 corepack enable pnpm
 pnpm -v
 ```
 
----
+### 1. Pasang Dependensi & Jalankan Mode Pengembangan
 
-## Cara Instalasi & Menjalankan
-
-### 1. Pasang Dependensi
-
-```powershell
+```bash
 pnpm install
+pnpm dev
 ```
 
 > Jika `pnpm` meminta persetujuan skrip build (misalnya untuk `electron` atau `electron-winstaller`), jalankan:
 >
-> ```powershell
+> ```bash
 > pnpm approve-builds --all -y
 > ```
 
-### 2. Jalankan Mode Pengembangan
+### 2. Verifikasi Kualitas Kode & Pengujian
 
-```powershell
-pnpm dev
-```
-
-### 3. Verifikasi Kualitas Kode & Pengujian
-
-```powershell
+```bash
 pnpm typecheck     # Pemeriksaan tipe TypeScript (tsc --noEmit)
 pnpm lint          # Pemeriksaan linter (oxlint)
 pnpm format:check  # Pemeriksaan format kode (Prettier)
@@ -65,21 +117,16 @@ pnpm test          # Menjalankan unit test (Vitest)
 pnpm build         # Build produksi main, preload, dan renderer
 ```
 
-### 4. Pengemasan Installer & Versi Portabel (Windows)
+### 3. Build Installer Produksi
 
-```powershell
-pnpm package:win
-```
-
-Hasil build akan dibuat di folder `release/`:
-
-- `release/MIMBAR Setup 0.1.0.exe` — Installer Windows (NSIS)
-- `release/MIMBAR 0.1.0.exe` — Versi portabel
-- `release/win-unpacked/MIMBAR.exe` — Aplikasi _unpacked_ siap jalan
+| Target OS   | Perintah             | Output di `release/`                         | Jalankan di        |
+| ----------- | -------------------- | -------------------------------------------- | ------------------ |
+| **Windows** | `pnpm package:win`   | `MIMBAR Setup 0.1.0.exe`, `MIMBAR 0.1.0.exe` | Windows            |
+| **Linux**   | `pnpm package:linux` | `*.AppImage`, `*.deb`                        | Linux / WSL Ubuntu |
 
 ---
 
-## Pintasan Keyboard
+## ⌨️ Pintasan Keyboard
 
 | Tombol    | Fungsi                                                        |
 | --------- | ------------------------------------------------------------- |
@@ -92,7 +139,8 @@ Hasil build akan dibuat di folder `release/`:
 
 ---
 
-## Struktur Proyek (Clean Architecture)
+<details>
+<summary><strong>🗂️ Struktur Proyek (Clean Architecture)</strong> — klik untuk melihat detail folder</summary>
 
 Proyek ini memisahkan logika bisnis inti dari Electron, React, dan API browser agar mudah diuji dan dikembangkan:
 
@@ -102,7 +150,7 @@ mimbar/
 ├─ .oxlintrc.json                     # Konfigurasi oxlint (TypeScript & React)
 ├─ .prettierrc / .prettierignore      # Konfigurasi Prettier
 ├─ electron.vite.config.ts            # Konfigurasi electron-vite (main, preload, renderer)
-├─ electron-builder.yml               # Konfigurasi installer Windows (NSIS & portable)
+├─ electron-builder.yml               # Konfigurasi installer Windows (NSIS/portable) & Linux (AppImage/deb)
 ├─ package.json                       # Skrip & dependensi proyek
 ├─ pnpm-workspace.yaml                # Pengaturan build scripts pnpm
 ├─ tsconfig.json                      # Konfigurasi TypeScript (strict mode)
@@ -121,6 +169,7 @@ mimbar/
 │  │  │  ├─ preset-handlers.ts        # Handler baca/tulis/validasi file preset
 │  │  │  └─ remote-handlers.ts        # Handler server kontrol jarak jauh
 │  │  └─ infrastructure/
+│  │     ├─ desktop-wallpaper.ts      # Pembaca wallpaper desktop Windows
 │  │     ├─ media-protocol.ts         # Protokol khusus media:// dengan allowlist & HTTP Range
 │  │     ├─ preset-file-store.ts      # Penyimpanan preset JSON tervalidasi Zod
 │  │     └─ remote-server.ts          # Server HTTP + WebSocket lokal untuk kontrol dari HP
@@ -133,54 +182,13 @@ mimbar/
 │        ├─ env.d.ts                  # Deklarasi tipe global Vite & mimbarApi
 │        ├─ composition-root.ts       # Merakit seluruh port, adapter, dan kalkulator layout
 │        ├─ domain/                   # Lapisan Domain (murni, tanpa React/Electron/DOM)
-│        │  ├─ errors.ts              # Definisi error domain
-│        │  ├─ entities/
-│        │  │  ├─ audio-channel.ts    # Entitas jalur musik latar & playlist
-│        │  │  ├─ preset.ts           # Tipe potret preset acara
-│        │  │  ├─ slot.ts             # Entitas slot materi, volume, halaman PDF, perangkat audio
-│        │  │  └─ stage.ts            # Agregat utama panggung (1–6 slot, layout, audio, output)
-│        │  ├─ value-objects/
-│        │  │  ├─ media-source.ts     # Value object sumber media (pdf, image, video)
-│        │  │  ├─ slot-id.ts          # Value object ID slot
-│        │  │  └─ volume.ts           # Value object volume (0–100)
-│        │  └─ services/
-│        │     └─ layout-calculator.ts # Kalkulasi tata letak (columns, grid, spotlight)
 │        ├─ application/              # Lapisan Application (use case, port, DTO)
-│        │  ├─ dto/stage.dto.ts       # Pemetaan Stage domain ke DTO UI
-│        │  ├─ ports/                 # Interface port (audio, media, file picker, output, preset)
-│        │  └─ use-cases/             # Use case: slot, media, PDF, audio, layout, output, preset
-│        ├─ infrastructure/           # Lapisan Infrastructure (implementasi port)
-│        │  ├─ audio/web-audio-engine.ts
-│        │  ├─ media/
-│        │  │  ├─ html-media-player.ts
-│        │  │  └─ pdf-renderer.ts
-│        │  ├─ persistence/
-│        │  │  ├─ electron-preset-repository.ts
-│        │  │  └─ memory-preset-repository.ts
-│        │  └─ platform/
-│        │     ├─ electron-file-picker.ts
-│        │     ├─ electron-output-window.ts
-│        │     ├─ overlay-output-window.ts
-│        │     └─ web-file-picker.ts
+│        ├─ infrastructure/           # Lapisan Infrastructure (audio, pdf-renderer, persistence, platform)
 │        └─ presentation/             # Lapisan Presentation (React UI, hooks, Zustand)
-│           ├─ app/App.tsx            # Shell navigasi & routing mode output eksternal
-│           ├─ components/SlotMediaViewport.tsx
-│           ├─ features/
-│           │  ├─ audio-dock/AudioDock.tsx
-│           │  ├─ output-view/
-│           │  │  ├─ ExternalOutputApp.tsx
-│           │  │  └─ OutputView.tsx
-│           │  ├─ presets/PresetsView.tsx
-│           │  ├─ settings/SettingsView.tsx
-│           │  ├─ slot-card/SlotCard.tsx
-│           │  └─ stage-board/StageBoard.tsx
-│           ├─ hooks/
-│           │  ├─ use-hotkeys.ts
-│           │  └─ use-hud-visibility.ts
-│           ├─ store/stage.store.ts   # Adapter Zustand yang memanggil use case
-│           └─ styles/index.css       # Tema mode terang kalem (Tailwind CSS 4)
 └─ tests/
    ├─ domain/                         # Unit test domain (Slot, Stage, Volume, Playlist, Layout)
    ├─ application/                    # Test use case dengan port tiruan
    └─ infrastructure/                 # Test media:// protocol, preset store, & remote WebSocket
 ```
+
+</details>
