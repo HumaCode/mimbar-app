@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, session } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc-contract'
 import { registerMediaProtocolHandler, registerMediaScheme } from './infrastructure/media-protocol'
 import { PresetFileStore } from './infrastructure/preset-file-store'
@@ -8,6 +8,7 @@ import { registerDialogHandlers } from './ipc/dialog-handlers'
 import { registerDisplayHandlers } from './ipc/display-handlers'
 import { registerPresetHandlers } from './ipc/preset-handlers'
 import { registerRemoteHandlers } from './ipc/remote-handlers'
+import { registerYouTubeHandlers } from './ipc/youtube-handlers'
 import { createMainWindow } from './windows/main-window'
 import { OutputWindowManager } from './windows/output-window'
 
@@ -31,9 +32,26 @@ function registerIpcHandlers(): void {
     getMainWindow: () => mainWindow,
     remoteServer,
   })
+  registerYouTubeHandlers({
+    getMainWindow: () => mainWindow,
+  })
+}
+
+function configureYouTubeEmbedHeaders(): void {
+  session.defaultSession.webRequest.onBeforeSendHeaders(
+    { urls: ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*'] },
+    (details, callback) => {
+      const headers = { ...details.requestHeaders }
+      if (!headers['Referer'] || headers['Referer'].startsWith('file://')) {
+        headers['Referer'] = 'https://www.youtube.com/'
+      }
+      callback({ requestHeaders: headers })
+    },
+  )
 }
 
 app.whenReady().then(() => {
+  configureYouTubeEmbedHeaders()
   registerMediaProtocolHandler()
   registerIpcHandlers()
   mainWindow = createMainWindow()

@@ -20,6 +20,7 @@ export interface SlotProps {
   rotation?: SlotRotation
   fitMode?: SlotFitMode
   videoPaused?: boolean
+  videoAutoplay?: boolean
   audioDeviceId?: string
 }
 
@@ -34,6 +35,7 @@ export class Slot {
   readonly rotation: SlotRotation
   readonly fitMode: SlotFitMode
   readonly videoPaused: boolean
+  readonly videoAutoplay: boolean
   readonly audioDeviceId?: string
 
   private constructor(
@@ -52,6 +54,7 @@ export class Slot {
     this.rotation = props.rotation
     this.fitMode = props.fitMode
     this.videoPaused = props.videoPaused
+    this.videoAutoplay = props.videoAutoplay
     this.audioDeviceId = props.audioDeviceId
   }
 
@@ -74,6 +77,7 @@ export class Slot {
     const zoom = clampZoom(props.zoom ?? 1)
     const rotation = normalizeRotation(props.rotation ?? 0)
     const fitMode = props.fitMode ?? 'page'
+    const videoAutoplay = props.videoAutoplay ?? false
 
     return new Slot({
       id: props.id,
@@ -85,7 +89,8 @@ export class Slot {
       zoom,
       rotation,
       fitMode,
-      videoPaused: props.videoPaused ?? false,
+      videoPaused: props.videoPaused ?? (props.media?.type === 'video' ? !videoAutoplay : false),
+      videoAutoplay,
       audioDeviceId: props.audioDeviceId,
     })
   }
@@ -99,6 +104,12 @@ export class Slot {
   }
 
   setActive(active: boolean): Slot {
+    if (this.media?.type === 'video') {
+      return this.clone({
+        active,
+        videoPaused: active ? !this.videoAutoplay : true,
+      })
+    }
     return this.clone({ active })
   }
 
@@ -131,6 +142,14 @@ export class Slot {
     return this.clone({ videoPaused })
   }
 
+  toggleVideoAutoplay(): Slot {
+    const nextAutoplay = !this.videoAutoplay
+    if (this.media?.type === 'video' && this.active && nextAutoplay) {
+      return this.clone({ videoAutoplay: nextAutoplay, videoPaused: false })
+    }
+    return this.clone({ videoAutoplay: nextAutoplay })
+  }
+
   resetView(): Slot {
     return this.clone({ zoom: 1, rotation: 0, fitMode: 'page' })
   }
@@ -142,7 +161,7 @@ export class Slot {
       zoom: 1,
       rotation: 0,
       fitMode: 'page',
-      videoPaused: false,
+      videoPaused: media.type === 'video' ? !this.videoAutoplay : false,
     })
   }
 
@@ -190,6 +209,7 @@ export class Slot {
       rotation: overrides.rotation ?? this.rotation,
       fitMode: overrides.fitMode ?? this.fitMode,
       videoPaused: overrides.videoPaused ?? this.videoPaused,
+      videoAutoplay: overrides.videoAutoplay ?? this.videoAutoplay,
       audioDeviceId: 'audioDeviceId' in overrides ? overrides.audioDeviceId : this.audioDeviceId,
     })
   }

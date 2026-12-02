@@ -24,9 +24,14 @@ export interface SlotDto {
   rotation: SlotRotation
   fitMode: SlotFitMode
   videoPaused: boolean
+  videoAutoplay: boolean
   audioDeviceId?: string
   scrollLeftRatio?: number
   scrollTopRatio?: number
+  videoSeek?: {
+    time: number
+    seq: number
+  }
   media?: MediaSourceDto
 }
 
@@ -68,6 +73,7 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
       rotation: slot.rotation,
       fitMode: slot.fitMode,
       videoPaused: slot.videoPaused,
+      videoAutoplay: slot.videoAutoplay,
       audioDeviceId: slot.audioDeviceId,
       media: slot.media
         ? {

@@ -3,13 +3,14 @@ import { useStageStore } from '../store/stage.store'
 
 function isEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
   const tagName = target.tagName.toLowerCase()
-  return (
-    tagName === 'input' ||
-    tagName === 'textarea' ||
-    tagName === 'select' ||
-    target.isContentEditable
-  )
+  if (tagName === 'textarea' || tagName === 'select') return true
+  if (tagName === 'input') {
+    const type = (target as HTMLInputElement).type.toLowerCase()
+    return type !== 'range' && type !== 'checkbox' && type !== 'radio' && type !== 'button'
+  }
+  return false
 }
 
 export function useHotkeys(): void {
@@ -94,9 +95,9 @@ export function useHotkeys(): void {
       }
     }
 
-    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('keydown', handleKeyDown, { capture: true })
     return () => {
-      window.removeEventListener('keydown', handleKeyDown)
+      window.removeEventListener('keydown', handleKeyDown, { capture: true })
     }
   }, [
     closeOutput,

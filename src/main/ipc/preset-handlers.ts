@@ -9,6 +9,9 @@ async function resolveAndValidateLocation(
   fileName: string,
   missingFiles: string[],
 ): Promise<string | null> {
+  if (location.startsWith('youtube:')) {
+    return location
+  }
   const localPath = location.startsWith('media://') ? fromMediaUrl(location) : location
   if (!localPath) {
     missingFiles.push(fileName)

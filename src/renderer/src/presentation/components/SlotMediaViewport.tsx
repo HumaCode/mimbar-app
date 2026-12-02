@@ -8,6 +8,7 @@ interface SlotMediaViewportProps {
   desktopBackgroundUrl?: string | null
   onScrollRatioChange?: (leftRatio: number, topRatio: number) => void
   onToggleVideo?: () => void
+  onVideoMetrics?: (currentTime: number, duration: number) => void
 }
 
 export function SlotMediaViewport({
@@ -16,6 +17,7 @@ export function SlotMediaViewport({
   desktopBackgroundUrl,
   onScrollRatioChange,
   onToggleVideo,
+  onVideoMetrics,
 }: SlotMediaViewportProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
@@ -24,6 +26,8 @@ export function SlotMediaViewport({
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const hoveringVideoRef = useRef(false)
   const previewPaintedForRef = useRef<string | null>(null)
+  const lastAppliedSeekSeqRef = useRef<number>(0)
+  const lastMetricsReportAtRef = useRef<number>(0)
   const [mediaErrorState, setMediaErrorState] = useState<{
     location: string
     message: string
@@ -39,9 +43,11 @@ export function SlotMediaViewport({
 
   const pdfRenderer = useStageStore((state) => state.container.pdfRenderer)
   const mediaPlayer = useStageStore((state) => state.container.mediaPlayer)
+  const audioEngine = useStageStore((state) => state.container.audioEngine)
   const setSlotPdfTotalPages = useStageStore((state) => state.setSlotPdfTotalPages)
   const toggleSlotVideo = useStageStore((state) => state.toggleSlotVideo)
   const setSlotScroll = useStageStore((state) => state.setSlotScroll)
+  const reportSlotVideoMetrics = useStageStore((state) => state.reportSlotVideoMetrics)
 
   const handleContainerScroll = () => {
     if (isApplyingSyncedScrollRef.current) return
@@ -177,6 +183,30 @@ export function SlotMediaViewport({
       mediaPlayer.registerVideoElement(slot.id, null)
     }
   }, [media?.location, media?.type, mediaPlayer, mode, slot.active, slot.id, slot.videoPaused])
+
+  useEffect(() => {
+    if (mode !== 'output' || media?.type !== 'video') return
+    audioEngine.setSlotVolume(slot.id, slot.volume)
+  }, [audioEngine, media?.type, mode, slot.id, slot.volume])
+
+  useEffect(() => {
+    if (mode !== 'output' || media?.type !== 'video') return
+    void audioEngine.setSlotAudioDevice?.(slot.id, slot.audioDeviceId)
+  }, [audioEngine, media?.type, mode, slot.audioDeviceId, slot.id])
+
+  useEffect(() => {
+    if (mode !== 'output' || media?.type !== 'video' || !slot.videoSeek) return
+    if (slot.videoSeek.seq === lastAppliedSeekSeqRef.current) return
+    lastAppliedSeekSeqRef.current = slot.videoSeek.seq
+
+    const videoEl = videoRef.current
+    if (!videoEl) return
+    const maxTime =
+      Number.isFinite(videoEl.duration) && videoEl.duration > 0
+        ? videoEl.duration
+        : slot.videoSeek.time
+    videoEl.currentTime = Math.min(Math.max(0, slot.videoSeek.time), maxTime)
+  }, [media?.type, mode, slot.videoSeek])
 
   if (!media) {
     if (mode === 'output' && desktopBackgroundUrl) {
@@ -319,6 +349,15 @@ export function SlotMediaViewport({
           const el = event.currentTarget
           if (Number.isFinite(el.duration) && el.duration > 0) {
             setVideoDurationState({ location: media.location, duration: el.duration })
+            if (mode === 'output') {
+              if (onVideoMetrics) {
+                onVideoMetrics(el.currentTime, el.duration)
+              } else {
+                reportSlotVideoMetrics(slot.id, el.currentTime, el.duration)
+              }
+            } else if (!useStageStore.getState().videoMetrics[slot.id]?.duration) {
+              reportSlotVideoMetrics(slot.id, 0, el.duration)
+            }
           }
           if (
             mode === 'preview' &&
@@ -327,6 +366,19 @@ export function SlotMediaViewport({
             el.duration > 0.2
           ) {
             el.currentTime = Math.min(1.5, el.duration * 0.2)
+          }
+        }}
+        onTimeUpdate={(event) => {
+          if (mode !== 'output') return
+          const now = Date.now()
+          if (now - lastMetricsReportAtRef.current < 250) return
+          lastMetricsReportAtRef.current = now
+          const el = event.currentTarget
+          if (!Number.isFinite(el.duration) || el.duration <= 0) return
+          if (onVideoMetrics) {
+            onVideoMetrics(el.currentTime, el.duration)
+          } else {
+            reportSlotVideoMetrics(slot.id, el.currentTime, el.duration)
           }
         }}
         onSeeked={(event) => {
@@ -369,7 +421,7 @@ export function SlotMediaViewport({
   )
 }
 
-function formatDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds))
   const mins = Math.floor(total / 60)
   const secs = total % 60

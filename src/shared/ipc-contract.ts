@@ -28,6 +28,23 @@ export interface RemoteServerStatus {
   connectedClients: number
 }
 
+export interface YouTubeTrackInfo {
+  videoId: string
+  title: string
+}
+
+export interface YouTubeDownloadProgressPayload {
+  videoId: string
+  percent: number
+  stage: 'preparing' | 'downloading'
+}
+
+export interface YouTubeDownloadResultPayload {
+  videoId: string
+  fileName: string
+  location: string
+}
+
 export type RemoteCommand =
   | { type: 'selectSlot'; slotId: string }
   | { type: 'setSpotlightSlot'; slotId: string }
@@ -40,6 +57,9 @@ export type RemoteCommand =
   | { type: 'resetSlotView'; slotId: string }
   | { type: 'setSlotScroll'; slotId: string; leftRatio: number; topRatio: number }
   | { type: 'toggleSlotVideo'; slotId: string }
+  | { type: 'toggleSlotVideoAutoplay'; slotId: string }
+  | { type: 'seekSlotVideo'; slotId: string; time: number }
+  | { type: 'reportSlotVideoMetrics'; slotId: string; currentTime: number; duration: number }
   | { type: 'toggleAudio' }
   | { type: 'nextAudio' }
   | { type: 'previousAudio' }
@@ -68,6 +88,9 @@ export const IPC_CHANNELS = {
   REMOTE_START: 'remote:start',
   REMOTE_STOP: 'remote:stop',
   REMOTE_STATUS: 'remote:status',
+  YOUTUBE_GET_INFO: 'youtube:get-info',
+  YOUTUBE_DOWNLOAD_AUDIO: 'youtube:download-audio',
+  YOUTUBE_DOWNLOAD_PROGRESS: 'youtube:download-progress',
 } as const
 
 export interface MimbarApi {
@@ -93,4 +116,12 @@ export interface MimbarApi {
   startRemoteServer: (port?: number) => Promise<RemoteServerStatus>
   stopRemoteServer: () => Promise<RemoteServerStatus>
   getRemoteStatus: () => Promise<RemoteServerStatus>
+  getYouTubeInfo: (url: string) => Promise<YouTubeTrackInfo>
+  downloadYouTubeAudio: (payload: {
+    videoId: string
+    title: string
+  }) => Promise<YouTubeDownloadResultPayload>
+  onYouTubeDownloadProgress: (
+    callback: (progress: YouTubeDownloadProgressPayload) => void,
+  ) => () => void
 }

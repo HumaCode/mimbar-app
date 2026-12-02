@@ -105,7 +105,11 @@ export async function removeAudioTrack(
   const nextTrack = nextStage.audioChannel.track
 
   if (!nextTrack) {
-    audioEngine.pauseChannel()
+    if (audioEngine.stopChannel) {
+      audioEngine.stopChannel()
+    } else {
+      audioEngine.pauseChannel()
+    }
   } else if (nextTrack.location !== prevTrack?.location) {
     await audioEngine.loadTrack?.(nextTrack)
   }

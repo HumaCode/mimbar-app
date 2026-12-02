@@ -192,6 +192,10 @@ export class Stage {
     return this.mapSlot(id, (slot) => slot.toggleVideoPaused())
   }
 
+  toggleSlotVideoAutoplay(id: SlotId): Stage {
+    return this.mapSlot(id, (slot) => slot.toggleVideoAutoplay())
+  }
+
   assignMedia(id: SlotId, media: MediaSource): Stage {
     return this.mapSlot(id, (slot) => slot.assignMedia(media))
   }
@@ -210,6 +214,12 @@ export class Stage {
 
   addAudioTracks(tracks: AudioTrack[]): Stage {
     return this.clone({ audioChannel: this.audioChannel.addTracks(tracks) })
+  }
+
+  replaceAudioTrackLocation(oldLocation: string, nextTrack: AudioTrack): Stage {
+    return this.clone({
+      audioChannel: this.audioChannel.replaceTrackLocation(oldLocation, nextTrack),
+    })
   }
 
   removeAudioTrack(index: number): Stage {

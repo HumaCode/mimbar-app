@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react'
 import type { StageDto } from '../../../application/dto/stage.dto'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
 import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
+import { useSingleLayerTransition } from '../../hooks/use-single-layer-transition'
 
 export function ExternalOutputApp() {
   const [dto, setDto] = useState<StageDto | null>(null)
+  const activeSlots = dto ? dto.slots.filter((slot) => slot.active) : []
+  const activeLayerKey = activeSlots[0]?.id ?? '__empty__'
+  const outgoingLayerKey = useSingleLayerTransition(activeLayerKey)
 
   useEffect(() => {
     if (!window.mimbarApi) return
@@ -33,12 +37,112 @@ export function ExternalOutputApp() {
     )
   }
 
-  const activeSlots = dto.slots.filter((slot) => slot.active)
   const cellMap = new Map(dto.layout.cells.map((cell) => [cell.slotId, cell]))
 
   return (
     <div className="flex h-screen w-screen flex-col bg-[var(--mimbar-output-bg)] text-[var(--mimbar-text)]">
-      {activeSlots.length === 0 ? (
+      {dto.layoutMode === 'single' ? (
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div
+            className={`absolute inset-0 flex flex-col bg-[var(--mimbar-output-bg)] will-change-[opacity] ${
+              activeLayerKey === '__empty__'
+                ? 'z-20 opacity-100 transition-opacity duration-[420ms] ease-out'
+                : outgoingLayerKey === '__empty__'
+                  ? 'pointer-events-none z-10 opacity-100'
+                  : 'pointer-events-none z-0 opacity-0'
+            }`}
+          >
+            {dto.desktopBackgroundUrl ? (
+              <div className="flex-1 overflow-hidden">
+                <img
+                  src={dto.desktopBackgroundUrl}
+                  alt="Latar belakang desktop"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+                <p className="text-base font-medium">Belum ada slot yang tayang</p>
+                <p className="mt-1.5 text-sm text-[var(--mimbar-text-muted)]">
+                  Aktifkan slot dari papan kontrol atau remote HP.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {dto.slots.map((slot) => {
+            const isVisible = activeLayerKey === slot.id
+            const isOutgoing = outgoingLayerKey === slot.id
+            const isWallpaperFallback = !slot.media && Boolean(dto.desktopBackgroundUrl)
+            return (
+              <div
+                key={slot.id}
+                onClick={() => {
+                  if (isVisible) {
+                    window.mimbarApi?.dispatchRemoteAction({ type: 'selectSlot', slotId: slot.id })
+                  }
+                }}
+                aria-hidden={!isVisible}
+                className={`absolute inset-0 flex h-full w-full items-center justify-center overflow-hidden will-change-[opacity] ${
+                  isWallpaperFallback
+                    ? 'bg-[var(--mimbar-output-bg)] p-0'
+                    : 'bg-[var(--mimbar-card)] p-0'
+                } ${
+                  isVisible
+                    ? 'pointer-events-auto z-20 opacity-100 transition-opacity duration-[420ms] ease-out'
+                    : isOutgoing
+                      ? 'pointer-events-none z-10 opacity-100'
+                      : 'pointer-events-none z-0 opacity-0'
+                }`}
+              >
+                <SlotMediaViewport
+                  slot={slot}
+                  mode="output"
+                  desktopBackgroundUrl={dto.desktopBackgroundUrl}
+                  onToggleVideo={() =>
+                    window.mimbarApi?.dispatchRemoteAction({
+                      type: 'toggleSlotVideo',
+                      slotId: slot.id,
+                    })
+                  }
+                  onScrollRatioChange={(leftRatio, topRatio) =>
+                    window.mimbarApi?.dispatchRemoteAction({
+                      type: 'setSlotScroll',
+                      slotId: slot.id,
+                      leftRatio,
+                      topRatio,
+                    })
+                  }
+                  onVideoMetrics={(currentTime, duration) =>
+                    window.mimbarApi?.dispatchRemoteAction({
+                      type: 'reportSlotVideoMetrics',
+                      slotId: slot.id,
+                      currentTime,
+                      duration,
+                    })
+                  }
+                />
+                {isVisible && (
+                  <div className="group/corner absolute top-0 left-0 z-10 p-3">
+                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover/corner:opacity-100">
+                      <span className="font-semibold">{slot.name}</span>
+                      {slot.media && (
+                        <div className="border-l border-[var(--mimbar-border)] pl-2">
+                          <SlotViewerToolbar
+                            slot={slot}
+                            compact
+                            onCommand={(cmd) => window.mimbarApi?.dispatchRemoteAction(cmd)}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      ) : activeSlots.length === 0 ? (
         dto.desktopBackgroundUrl ? (
           <div className="flex-1 overflow-hidden">
             <img
@@ -57,7 +161,7 @@ export function ExternalOutputApp() {
         )
       ) : (
         <div
-          className={`grid min-h-0 flex-1 ${dto.layoutMode === 'single' ? 'gap-0 p-0' : 'gap-2 p-2'}`}
+          className="grid min-h-0 flex-1 gap-px p-0"
           style={{
             gridTemplateColumns: `repeat(${Math.max(1, dto.layout.columns)}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${Math.max(1, dto.layout.rows)}, minmax(0, 1fr))`,
@@ -81,16 +185,14 @@ export function ExternalOutputApp() {
                       }
                     : undefined
                 }
-                className={`relative flex h-full min-h-0 w-full min-w-0 items-center justify-center overflow-hidden ${
+                className={`relative flex h-full min-h-0 w-full min-w-0 animate-[mimbar-enter_350ms_ease-out] items-center justify-center overflow-hidden p-0 ${
                   isWallpaperFallback
-                    ? 'p-0'
-                    : dto.layoutMode === 'single'
-                      ? 'bg-[var(--mimbar-card)] p-0'
-                      : `rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs ${
-                          isSelected && activeSlots.length > 1
-                            ? 'ring-2 ring-[var(--mimbar-accent)]'
-                            : ''
-                        }`
+                    ? ''
+                    : `bg-[var(--mimbar-card)] ${
+                        isSelected && activeSlots.length > 1
+                          ? 'ring-2 ring-inset ring-[var(--mimbar-accent)]'
+                          : ''
+                      }`
                 }`}
               >
                 <SlotMediaViewport
@@ -109,6 +211,14 @@ export function ExternalOutputApp() {
                       slotId: slot.id,
                       leftRatio,
                       topRatio,
+                    })
+                  }
+                  onVideoMetrics={(currentTime, duration) =>
+                    window.mimbarApi?.dispatchRemoteAction({
+                      type: 'reportSlotVideoMetrics',
+                      slotId: slot.id,
+                      currentTime,
+                      duration,
                     })
                   }
                 />

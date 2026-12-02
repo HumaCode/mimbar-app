@@ -14,7 +14,7 @@ export async function toggleSlot(
     const nextSlot = nextStage.getSlot(prevSlot.id)
     if (!nextSlot.media || prevSlot.active === nextSlot.active) continue
 
-    if (nextSlot.active) {
+    if (nextSlot.active && !nextSlot.videoPaused) {
       await mediaPlayer.play(nextSlot.id.value)
     } else {
       await mediaPlayer.pause(nextSlot.id.value)

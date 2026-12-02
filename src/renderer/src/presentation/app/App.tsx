@@ -78,7 +78,9 @@ function ControlApp() {
       >
         <div className="px-2.5 py-2">
           <h1 className="text-base font-bold tracking-tight text-[var(--mimbar-text)]">MIMBAR</h1>
-          <p className="text-[11px] text-[var(--mimbar-text-muted)]">Split Layar Forum</p>
+          <p className="mt-0.5 text-[11px] leading-snug text-[var(--mimbar-text-muted)]">
+            Multimedia Interaktif Manajemen Bahan Acara Resmi
+          </p>
         </div>
 
         <nav className="mt-4 flex flex-col gap-1">

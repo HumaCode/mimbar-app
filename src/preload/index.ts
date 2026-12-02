@@ -4,6 +4,7 @@ import {
   type DisplayInfo,
   type MimbarApi,
   type RemoteCommand,
+  type YouTubeDownloadProgressPayload,
 } from '@shared/ipc-contract'
 
 const mimbarApi: MimbarApi = {
@@ -46,6 +47,17 @@ const mimbarApi: MimbarApi = {
   startRemoteServer: (port) => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_START, port),
   stopRemoteServer: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_STOP),
   getRemoteStatus: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_STATUS),
+  getYouTubeInfo: (url) => ipcRenderer.invoke(IPC_CHANNELS.YOUTUBE_GET_INFO, url),
+  downloadYouTubeAudio: (payload) =>
+    ipcRenderer.invoke(IPC_CHANNELS.YOUTUBE_DOWNLOAD_AUDIO, payload),
+  onYouTubeDownloadProgress: (callback) => {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      progress: YouTubeDownloadProgressPayload,
+    ) => callback(progress)
+    ipcRenderer.on(IPC_CHANNELS.YOUTUBE_DOWNLOAD_PROGRESS, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.YOUTUBE_DOWNLOAD_PROGRESS, listener)
+  },
 }
 
 contextBridge.exposeInMainWorld('mimbarApi', mimbarApi)

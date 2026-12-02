@@ -165,54 +165,85 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
         </div>
       </div>
 
-      {/* Pratinjau materi */}
-      <div className="mt-3 h-40 w-full overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
-        <SlotMediaViewport slot={slot} mode="preview" />
-      </div>
-
-      {/* Info file & toolbar kontrol viewer (zoom, putar, fit, halaman PDF) */}
-      <div className="mt-2.5 text-xs text-[var(--mimbar-text-muted)]">
-        <p className="truncate" title={slot.media?.fileName}>
-          {slot.media ? slot.media.fileName : 'Belum ada file'}
-        </p>
-        {slot.media && (
-          <div className="mt-2">
-            <SlotViewerToolbar slot={slot} />
+      {slot.media ? (
+        <>
+          {/* Pratinjau materi */}
+          <div className="mt-3 min-h-44 w-full flex-1 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
+            <SlotMediaViewport slot={slot} mode="preview" />
           </div>
-        )}
-      </div>
 
-      {/* Slider volume slot */}
-      <div className="mt-3 flex items-center gap-3" onClick={(event) => event.stopPropagation()}>
-        <label
-          htmlFor={`volume-${slot.id}`}
-          className="w-14 shrink-0 text-xs text-[var(--mimbar-text-muted)]"
+          {/* Info file & toolbar kontrol viewer (zoom, putar, fit, halaman PDF, video) */}
+          <div className="mt-2.5 text-xs text-[var(--mimbar-text-muted)]">
+            <p className="truncate" title={slot.media.fileName}>
+              {slot.media.fileName}
+            </p>
+            <div className="mt-2">
+              <SlotViewerToolbar slot={slot} />
+            </div>
+          </div>
+
+          {/* Slider volume slot (khusus video) */}
+          {slot.media.type === 'video' && (
+            <div
+              className="mt-3 flex items-center gap-3"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <label
+                htmlFor={`volume-${slot.id}`}
+                className="w-14 shrink-0 text-xs text-[var(--mimbar-text-muted)]"
+              >
+                Volume
+              </label>
+              <input
+                id={`volume-${slot.id}`}
+                type="range"
+                min={0}
+                max={100}
+                value={slot.volume}
+                onChange={(event) => setSlotVolume(slot.id, Number(event.target.value))}
+                className="h-1.5 flex-1 cursor-pointer accent-[var(--mimbar-accent)]"
+              />
+              <span className="w-9 text-right text-xs font-medium tabular-nums text-[var(--mimbar-text)]">
+                {slot.volume}%
+              </span>
+            </div>
+          )}
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            selectSlot(slot.id)
+            void assignMedia(slot.id)
+          }}
+          className="mt-3 flex min-h-48 flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-5 text-center transition-colors hover:border-[var(--mimbar-accent)] hover:bg-[var(--mimbar-surface)]/70"
         >
-          Volume
-        </label>
-        <input
-          id={`volume-${slot.id}`}
-          type="range"
-          min={0}
-          max={100}
-          value={slot.volume}
-          onChange={(event) => setSlotVolume(slot.id, Number(event.target.value))}
-          className="h-1.5 flex-1 cursor-pointer accent-[var(--mimbar-accent)]"
-        />
-        <span className="w-9 text-right text-xs font-medium tabular-nums text-[var(--mimbar-text)]">
-          {slot.volume}%
-        </span>
-      </div>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--mimbar-surface)] text-lg font-medium text-[var(--mimbar-accent)]">
+            +
+          </span>
+          <span className="mt-2.5 text-xs font-semibold text-[var(--mimbar-text)]">
+            Belum ada materi dipilih
+          </span>
+          <span className="mt-1 text-[11px] text-[var(--mimbar-text-muted)]">
+            Klik di sini untuk memilih PDF, gambar, atau video
+          </span>
+        </button>
+      )}
 
-      {/* Tombol pilih file & hapus */}
-      <div className="mt-4 flex items-center justify-between gap-2">
+      {/* Tombol pilih/ganti file & hapus */}
+      <div className="mt-auto flex items-center justify-between gap-2 pt-3">
         <button
           type="button"
           onClick={(event) => {
             event.stopPropagation()
             void assignMedia(slot.id)
           }}
-          className="flex-1 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] transition-colors hover:bg-[var(--mimbar-border)]"
+          className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            slot.media
+              ? 'border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] text-[var(--mimbar-text)] hover:bg-[var(--mimbar-border)]'
+              : 'bg-[var(--mimbar-accent)] text-white hover:opacity-90'
+          }`}
         >
           {slot.media ? 'Ganti file' : 'Pilih file'}
         </button>

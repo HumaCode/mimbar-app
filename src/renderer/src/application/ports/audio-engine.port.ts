@@ -8,5 +8,9 @@ export interface AudioEnginePort {
   setChannelAudioDevice?(deviceId?: string): Promise<void> | void
   playChannel(loop?: boolean): Promise<void> | void
   pauseChannel(): void
+  stopChannel?(): void
   setChannelLoop?(loop: boolean): void
+  seekChannel?(timeSeconds: number): void
+  setOnChannelProgress?(callback: ((currentTime: number, duration: number) => void) | null): void
+  setOnChannelError?(callback: ((message: string) => void) | null): void
 }

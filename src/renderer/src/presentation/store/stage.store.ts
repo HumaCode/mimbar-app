@@ -69,6 +69,10 @@ export interface StageStoreState {
   audioDevices: AudioDeviceOption[]
   channelAudioDeviceId?: string
   remoteStatus: RemoteServerStatus
+  videoMetrics: Record<string, { currentTime: number; duration: number }>
+  channelAudioMetrics: { currentTime: number; duration: number }
+  youtubeAdding: boolean
+  youtubeDownloads: Record<string, { stage: 'preparing' | 'downloading'; percent: number }>
   errorMessage: string | null
   clearError: () => void
   clearMissingFilesWarning: () => void
@@ -98,8 +102,13 @@ export interface StageStoreState {
   setSlotScroll: (slotId: string, leftRatio: number, topRatio: number) => void
   toggleSlotVideo: (slotId: string) => Promise<void>
   toggleSelectedSlotVideo: () => Promise<void>
+  toggleSlotVideoAutoplay: (slotId: string) => void
+  seekSlotVideo: (slotId: string, time: number) => void
+  reportSlotVideoMetrics: (slotId: string, currentTime: number, duration: number) => void
   assignAudioTrack: () => Promise<void>
   addAudioTracks: () => Promise<void>
+  addYouTubeAudioTrack: (url: string, autoPlay?: boolean) => Promise<boolean>
+  downloadYouTubeTrack: (videoId: string, title: string) => Promise<void>
   selectAudioTrack: (index: number) => Promise<void>
   removeAudioTrack: (index: number) => Promise<void>
   nextAudioTrack: () => Promise<void>
@@ -107,6 +116,7 @@ export interface StageStoreState {
   toggleAudioPlayback: () => Promise<void>
   setAudioVolume: (volume: number) => void
   setAudioLoop: (loop: boolean) => void
+  seekAudioChannel: (time: number) => void
   setChannelAudioDevice: (deviceId?: string) => Promise<void>
   setTargetDisplayId: (displayId: number | null) => void
   refreshDisplays: () => Promise<void>
@@ -144,6 +154,8 @@ export function createStageStore(customContainer?: AppContainer) {
   }
 
   const slotScrollPositions: Record<string, { leftRatio: number; topRatio: number }> = {}
+  const slotVideoSeeks: Record<string, { time: number; seq: number }> = {}
+  let videoSeekSeq = 0
 
   const buildDto = (
     nextStage: Stage,
@@ -155,13 +167,18 @@ export function createStageStore(customContainer?: AppContainer) {
       ...base,
       slots: base.slots.map((slot) => {
         const scroll = slotScrollPositions[slot.id]
-        return scroll
-          ? {
-              ...slot,
-              scrollLeftRatio: scroll.leftRatio,
-              scrollTopRatio: scroll.topRatio,
-            }
-          : slot
+        const videoSeek = slotVideoSeeks[slot.id]
+        if (!scroll && !videoSeek) return slot
+        return {
+          ...slot,
+          ...(scroll
+            ? {
+                scrollLeftRatio: scroll.leftRatio,
+                scrollTopRatio: scroll.topRatio,
+              }
+            : {}),
+          ...(videoSeek ? { videoSeek } : {}),
+        }
       }),
       desktopBackgroundUrl: customBg ?? wallpaperBg ?? null,
     }
@@ -212,6 +229,10 @@ export function createStageStore(customContainer?: AppContainer) {
       urls: [],
       connectedClients: 0,
     },
+    videoMetrics: {},
+    channelAudioMetrics: { currentTime: 0, duration: 0 },
+    youtubeAdding: false,
+    youtubeDownloads: {},
     errorMessage: null,
 
     clearError: () => set({ errorMessage: null }),
@@ -259,6 +280,11 @@ export function createStageStore(customContainer?: AppContainer) {
         if (!exists) return
         const nextStage = await removeSlotUseCase(get().stage, slotId, container.mediaPlayer)
         delete slotScrollPositions[slotId]
+        delete slotVideoSeeks[slotId]
+        set((state) => {
+          const { [slotId]: _removed, ...restMetrics } = state.videoMetrics
+          return { videoMetrics: restMetrics }
+        })
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
@@ -315,7 +341,11 @@ export function createStageStore(customContainer?: AppContainer) {
     stepSelectedSlotVolume: (delta) => {
       const { stage } = get()
       const selected = stage.getSlot(stage.selectedSlotId)
-      get().setSlotVolume(selected.id.value, selected.volume.value + delta)
+      const target =
+        stage.outputOpen && !selected.active && stage.activeSlots.length > 0
+          ? stage.activeSlots[0]
+          : selected
+      get().setSlotVolume(target.id.value, target.volume.value + delta)
     },
 
     assignMedia: async (slotId) => {
@@ -323,6 +353,11 @@ export function createStageStore(customContainer?: AppContainer) {
         const nextStage = await assignMediaUseCase(get().stage, slotId, {
           filePicker: container.filePicker,
           mediaPlayer: container.mediaPlayer,
+        })
+        delete slotVideoSeeks[slotId]
+        set((state) => {
+          const { [slotId]: _removed, ...restMetrics } = state.videoMetrics
+          return { videoMetrics: restMetrics }
         })
         commit(set, nextStage)
       } catch (error) {
@@ -456,6 +491,61 @@ export function createStageStore(customContainer?: AppContainer) {
       }
     },
 
+    toggleSlotVideoAutoplay: (slotId) => {
+      try {
+        const nextStage = get().stage.toggleSlotVideoAutoplay(SlotId.create(slotId))
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
+    seekSlotVideo: (slotId, time) => {
+      const safeTime = Math.max(0, Number.isFinite(time) ? time : 0)
+      slotVideoSeeks[slotId] = { time: safeTime, seq: ++videoSeekSeq }
+      const nextDto = buildDto(get().stage, get().customBackgroundUrl, get().desktopWallpaperUrl)
+      set((state) => {
+        const prev = state.videoMetrics[slotId]
+        return {
+          dto: nextDto,
+          videoMetrics: {
+            ...state.videoMetrics,
+            [slotId]: {
+              currentTime: safeTime,
+              duration: prev?.duration ?? 0,
+            },
+          },
+        }
+      })
+      syncExternal(nextDto)
+    },
+
+    reportSlotVideoMetrics: (slotId, currentTime, duration) => {
+      const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0
+      const safeTime =
+        Number.isFinite(currentTime) && currentTime >= 0
+          ? safeDuration > 0
+            ? Math.min(currentTime, safeDuration)
+            : currentTime
+          : 0
+      set((state) => {
+        const prev = state.videoMetrics[slotId]
+        if (
+          prev &&
+          Math.abs(prev.currentTime - safeTime) < 0.2 &&
+          Math.abs(prev.duration - safeDuration) < 0.2
+        ) {
+          return state
+        }
+        return {
+          videoMetrics: {
+            ...state.videoMetrics,
+            [slotId]: { currentTime: safeTime, duration: safeDuration },
+          },
+        }
+      })
+    },
+
     assignAudioTrack: async () => {
       try {
         const nextStage = await assignAudioTrackUseCase(get().stage, {
@@ -477,6 +567,87 @@ export function createStageStore(customContainer?: AppContainer) {
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
+      }
+    },
+
+    addYouTubeAudioTrack: async (url, autoPlay = true) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) {
+        set({ errorMessage: 'Fitur musik YouTube hanya tersedia di aplikasi desktop MIMBAR.' })
+        return false
+      }
+      set({ youtubeAdding: true, errorMessage: null })
+      try {
+        const info = await window.mimbarApi.getYouTubeInfo(url)
+        const track = {
+          fileName: info.title,
+          location: `youtube:${info.videoId}`,
+        }
+        const currentStage = get().stage
+        const withTrack = currentStage.addAudioTracks([track])
+        const targetIndex = withTrack.audioChannel.playlist.length - 1
+        let nextStage = await selectAudioTrackUseCase(withTrack, targetIndex, container.audioEngine)
+        if (autoPlay) {
+          nextStage = await playAudioUseCase(nextStage, container.audioEngine)
+        }
+        commit(set, nextStage)
+        set({ youtubeAdding: false })
+        return true
+      } catch (error) {
+        set({ youtubeAdding: false, errorMessage: formatError(error) })
+        return false
+      }
+    },
+
+    downloadYouTubeTrack: async (videoId, title) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      if (get().youtubeDownloads[videoId]) return
+
+      set((state) => ({
+        youtubeDownloads: {
+          ...state.youtubeDownloads,
+          [videoId]: { stage: 'preparing', percent: 0 },
+        },
+        errorMessage: null,
+      }))
+
+      const unsubscribe = window.mimbarApi.onYouTubeDownloadProgress((progress) => {
+        if (progress.videoId !== videoId) return
+        set((state) => ({
+          youtubeDownloads: {
+            ...state.youtubeDownloads,
+            [videoId]: { stage: progress.stage, percent: progress.percent },
+          },
+        }))
+      })
+
+      try {
+        const result = await window.mimbarApi.downloadYouTubeAudio({ videoId, title })
+        const oldLocation = `youtube:${videoId}`
+        const currentStage = get().stage
+        const isCurrentlyActive = currentStage.audioChannel.track?.location === oldLocation
+        const nextStage = currentStage.replaceAudioTrackLocation(oldLocation, {
+          fileName: result.fileName,
+          location: result.location,
+        })
+
+        // Jika lagu ini sedang diputar lewat streaming, biarkan tetap lanjut agar tidak putus/lag;
+        // jika sedang dijeda, langsung muat file offline-nya.
+        if (isCurrentlyActive && !nextStage.audioChannel.playing) {
+          await container.audioEngine.loadTrack?.({
+            fileName: result.fileName,
+            location: result.location,
+          })
+        }
+
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      } finally {
+        unsubscribe()
+        set((state) => {
+          const { [videoId]: _done, ...rest } = state.youtubeDownloads
+          return { youtubeDownloads: rest }
+        })
       }
     },
 
@@ -544,6 +715,17 @@ export function createStageStore(customContainer?: AppContainer) {
       } catch (error) {
         set({ errorMessage: formatError(error) })
       }
+    },
+
+    seekAudioChannel: (time) => {
+      const safeTime = Math.max(0, Number.isFinite(time) ? time : 0)
+      container.audioEngine.seekChannel?.(safeTime)
+      set((state) => ({
+        channelAudioMetrics: {
+          currentTime: safeTime,
+          duration: state.channelAudioMetrics.duration,
+        },
+      }))
     },
 
     setChannelAudioDevice: async (deviceId) => {
@@ -795,6 +977,15 @@ export function createStageStore(customContainer?: AppContainer) {
         case 'toggleSlotVideo':
           await get().toggleSlotVideo(command.slotId)
           break
+        case 'toggleSlotVideoAutoplay':
+          get().toggleSlotVideoAutoplay(command.slotId)
+          break
+        case 'seekSlotVideo':
+          get().seekSlotVideo(command.slotId, command.time)
+          break
+        case 'reportSlotVideoMetrics':
+          get().reportSlotVideoMetrics(command.slotId, command.currentTime, command.duration)
+          break
         case 'toggleAudio':
           await get().toggleAudioPlayback()
           break
@@ -818,6 +1009,37 @@ export function createStageStore(customContainer?: AppContainer) {
   }))
 
   readState = store.getState
+
+  container.audioEngine.setOnChannelProgress?.((currentTime, duration) => {
+    const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0
+    const safeTime =
+      Number.isFinite(currentTime) && currentTime >= 0
+        ? safeDuration > 0
+          ? Math.min(currentTime, safeDuration)
+          : currentTime
+        : 0
+    store.setState((state) => {
+      const prev = state.channelAudioMetrics
+      if (
+        Math.abs(prev.currentTime - safeTime) < 0.2 &&
+        Math.abs(prev.duration - safeDuration) < 0.2
+      ) {
+        return state
+      }
+      return {
+        channelAudioMetrics: { currentTime: safeTime, duration: safeDuration },
+      }
+    })
+  })
+
+  container.audioEngine.setOnChannelError?.((message) => {
+    const { stage } = store.getState()
+    if (stage.audioChannel.playing) {
+      const paused = pauseAudioUseCase(stage, container.audioEngine)
+      commit(store.setState, paused)
+    }
+    store.setState({ errorMessage: message })
+  })
 
   container.audioEngine.setOnTrackEnded(() => {
     const { stage } = store.getState()

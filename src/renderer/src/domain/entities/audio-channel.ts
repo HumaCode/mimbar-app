@@ -85,6 +85,24 @@ export class AudioChannel {
     })
   }
 
+  replaceTrackLocation(oldLocation: string, nextTrack: AudioTrack): AudioChannel {
+    const normalized = normalizeTrack(nextTrack)
+    let changed = false
+    const nextPlaylist = this.playlist.map((item) => {
+      if (item.location !== oldLocation) return item
+      changed = true
+      return normalized
+    })
+    if (!changed) return this
+    return new AudioChannel({
+      playlist: Object.freeze(nextPlaylist),
+      currentTrackIndex: this.currentTrackIndex,
+      playing: this.playing,
+      volume: this.volume,
+      loop: this.loop,
+    })
+  }
+
   removeTrack(index: number): AudioChannel {
     if (index < 0 || index >= this.playlist.length) return this
     const nextPlaylist = this.playlist.filter((_, i) => i !== index)
