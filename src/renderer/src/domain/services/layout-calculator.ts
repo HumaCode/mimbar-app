@@ -18,11 +18,15 @@ export interface StageLayout {
 }
 
 export interface LayoutCalculator {
-  calculate(activeSlots: readonly Slot[], mode?: LayoutMode): StageLayout
+  calculate(activeSlots: readonly Slot[], mode?: LayoutMode, spotlightSlotId?: string): StageLayout
 }
 
 export class ColumnsLayoutCalculator implements LayoutCalculator {
-  calculate(activeSlots: readonly Slot[], mode: LayoutMode = 'single'): StageLayout {
+  calculate(
+    activeSlots: readonly Slot[],
+    mode: LayoutMode = 'single',
+    spotlightSlotId?: string,
+  ): StageLayout {
     if (activeSlots.length === 0) {
       return {
         mode: 'empty',
@@ -54,7 +58,7 @@ export class ColumnsLayoutCalculator implements LayoutCalculator {
     }
 
     if (mode === 'spotlight') {
-      return calculateSpotlightLayout(activeSlots)
+      return calculateSpotlightLayout(activeSlots, spotlightSlotId)
     }
 
     return {
@@ -91,7 +95,10 @@ function calculateGridLayout(activeSlots: readonly Slot[]): StageLayout {
   }
 }
 
-function calculateSpotlightLayout(activeSlots: readonly Slot[]): StageLayout {
+function calculateSpotlightLayout(
+  activeSlots: readonly Slot[],
+  spotlightSlotId?: string,
+): StageLayout {
   if (activeSlots.length === 1) {
     return {
       mode: 'spotlight',
@@ -109,28 +116,35 @@ function calculateSpotlightLayout(activeSlots: readonly Slot[]): StageLayout {
     }
   }
 
-  const sideCount = activeSlots.length - 1
+  const primaryIndex = spotlightSlotId
+    ? Math.max(
+        0,
+        activeSlots.findIndex((s) => s.id.value === spotlightSlotId),
+      )
+    : 0
+  const primarySlot = activeSlots[primaryIndex]
+  const sideSlots = activeSlots.filter((_, index) => index !== primaryIndex)
+  const sideCount = sideSlots.length
+
   return {
     mode: 'spotlight',
     columns: 3,
     rows: sideCount,
-    cells: activeSlots.map((slot, index) => {
-      if (index === 0) {
-        return {
-          slotId: slot.id.value,
-          columnStart: 1,
-          columnSpan: 2,
-          rowStart: 1,
-          rowSpan: sideCount,
-        }
-      }
-      return {
+    cells: [
+      {
+        slotId: primarySlot.id.value,
+        columnStart: 1,
+        columnSpan: 2,
+        rowStart: 1,
+        rowSpan: sideCount,
+      },
+      ...sideSlots.map((slot, index) => ({
         slotId: slot.id.value,
         columnStart: 3,
         columnSpan: 1,
-        rowStart: index,
+        rowStart: index + 1,
         rowSpan: 1,
-      }
-    }),
+      })),
+    ],
   }
 }

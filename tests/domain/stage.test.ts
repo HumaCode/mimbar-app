@@ -30,6 +30,7 @@ describe('Stage', () => {
     const afterRemove = twoSlots.removeSlot(SlotId.create('slot-2'))
     expect(afterRemove.slots).toHaveLength(1)
     expect(afterRemove.selectedSlotId.value).toBe('slot-1')
+    expect(afterRemove.spotlightSlotId.value).toBe('slot-1')
   })
 
   it('melempar SlotNotFoundError saat mengakses slot yang tidak ada', () => {

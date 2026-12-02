@@ -30,6 +30,7 @@ export interface RemoteServerStatus {
 
 export type RemoteCommand =
   | { type: 'selectSlot'; slotId: string }
+  | { type: 'setSpotlightSlot'; slotId: string }
   | { type: 'toggleSlot'; slotId: string }
   | { type: 'setSlotVolume'; slotId: string; volume: number }
   | { type: 'stepPdfPage'; slotId: string; delta: -1 | 1 }
@@ -38,6 +39,7 @@ export type RemoteCommand =
   | { type: 'toggleSlotFitMode'; slotId: string }
   | { type: 'resetSlotView'; slotId: string }
   | { type: 'setSlotScroll'; slotId: string; leftRatio: number; topRatio: number }
+  | { type: 'toggleSlotVideo'; slotId: string }
   | { type: 'toggleAudio' }
   | { type: 'nextAudio' }
   | { type: 'previousAudio' }

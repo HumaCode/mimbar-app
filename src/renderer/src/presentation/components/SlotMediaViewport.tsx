@@ -7,6 +7,7 @@ interface SlotMediaViewportProps {
   mode: 'preview' | 'output'
   desktopBackgroundUrl?: string | null
   onScrollRatioChange?: (leftRatio: number, topRatio: number) => void
+  onToggleVideo?: () => void
 }
 
 export function SlotMediaViewport({
@@ -14,6 +15,7 @@ export function SlotMediaViewport({
   mode,
   desktopBackgroundUrl,
   onScrollRatioChange,
+  onToggleVideo,
 }: SlotMediaViewportProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
@@ -38,6 +40,7 @@ export function SlotMediaViewport({
   const pdfRenderer = useStageStore((state) => state.container.pdfRenderer)
   const mediaPlayer = useStageStore((state) => state.container.mediaPlayer)
   const setSlotPdfTotalPages = useStageStore((state) => state.setSlotPdfTotalPages)
+  const toggleSlotVideo = useStageStore((state) => state.toggleSlotVideo)
   const setSlotScroll = useStageStore((state) => state.setSlotScroll)
 
   const handleContainerScroll = () => {
@@ -297,7 +300,17 @@ export function SlotMediaViewport({
         playsInline
         preload="auto"
         style={mediaTransform}
-        className="max-h-full max-w-full object-contain transition-transform duration-150"
+        onClick={() => {
+          if (mode !== 'output') return
+          if (onToggleVideo) {
+            onToggleVideo()
+          } else {
+            void toggleSlotVideo(slot.id)
+          }
+        }}
+        className={`max-h-full max-w-full object-contain transition-transform duration-150 ${
+          mode === 'output' ? 'cursor-pointer' : ''
+        }`}
         onLoadedData={(event) => {
           const el = event.currentTarget
           if (Number.isFinite(el.duration) && el.duration > 0) {
@@ -341,6 +354,11 @@ export function SlotMediaViewport({
       {mode === 'preview' && (
         <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-[var(--mimbar-text)]/75 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white tabular-nums">
           VIDEO{videoDuration !== null ? ` · ${formatDuration(videoDuration)}` : ''}
+        </span>
+      )}
+      {mode === 'output' && slot.videoPaused && (
+        <span className="pointer-events-none absolute flex h-12 w-12 items-center justify-center rounded-full bg-[var(--mimbar-text)]/65 text-lg text-white shadow-sm backdrop-blur-xs">
+          ▶
         </span>
       )}
     </div>

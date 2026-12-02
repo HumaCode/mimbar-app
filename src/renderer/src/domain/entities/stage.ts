@@ -12,6 +12,7 @@ export const MAX_SLOTS = 6
 export interface StageProps {
   slots: Slot[]
   selectedSlotId?: SlotId
+  spotlightSlotId?: SlotId
   audioChannel?: AudioChannel
   outputOpen?: boolean
   layoutMode?: LayoutMode
@@ -20,6 +21,7 @@ export interface StageProps {
 export class Stage {
   readonly slots: readonly Slot[]
   readonly selectedSlotId: SlotId
+  readonly spotlightSlotId: SlotId
   readonly audioChannel: AudioChannel
   readonly outputOpen: boolean
   readonly layoutMode: LayoutMode
@@ -27,12 +29,14 @@ export class Stage {
   private constructor(props: {
     slots: readonly Slot[]
     selectedSlotId: SlotId
+    spotlightSlotId: SlotId
     audioChannel: AudioChannel
     outputOpen: boolean
     layoutMode: LayoutMode
   }) {
     this.slots = props.slots
     this.selectedSlotId = props.selectedSlotId
+    this.spotlightSlotId = props.spotlightSlotId
     this.audioChannel = props.audioChannel
     this.outputOpen = props.outputOpen
     this.layoutMode = props.layoutMode
@@ -54,6 +58,9 @@ export class Stage {
     const selectedExists =
       props?.selectedSlotId && initialSlots.some((slot) => slot.id.equals(props.selectedSlotId!))
     const selectedSlotId = selectedExists ? props!.selectedSlotId! : initialSlots[0].id
+    const spotlightExists =
+      props?.spotlightSlotId && initialSlots.some((slot) => slot.id.equals(props.spotlightSlotId!))
+    const spotlightSlotId = spotlightExists ? props!.spotlightSlotId! : initialSlots[0].id
     const layoutMode = props?.layoutMode ?? 'single'
     const normalizedSlots =
       layoutMode === 'single'
@@ -63,6 +70,7 @@ export class Stage {
     return new Stage({
       slots: Object.freeze([...normalizedSlots]),
       selectedSlotId,
+      spotlightSlotId,
       audioChannel: props?.audioChannel ?? AudioChannel.create(),
       outputOpen: props?.outputOpen ?? false,
       layoutMode,
@@ -84,6 +92,11 @@ export class Stage {
   selectSlot(id: SlotId): Stage {
     this.getSlot(id)
     return this.clone({ selectedSlotId: id })
+  }
+
+  setSpotlightSlot(id: SlotId): Stage {
+    this.getSlot(id)
+    return this.clone({ spotlightSlotId: id })
   }
 
   setLayoutMode(layoutMode: LayoutMode): Stage {
@@ -122,6 +135,7 @@ export class Stage {
 
     const remaining = this.slots.filter((slot) => !slot.id.equals(id))
     const nextSelected = this.selectedSlotId.equals(id) ? remaining[0].id : this.selectedSlotId
+    const nextSpotlight = this.spotlightSlotId.equals(id) ? remaining[0].id : this.spotlightSlotId
     const finalSlots =
       this.layoutMode === 'single'
         ? enforceSingleActiveSlot(remaining, nextSelected, true)
@@ -130,6 +144,7 @@ export class Stage {
     return this.clone({
       slots: Object.freeze(finalSlots),
       selectedSlotId: nextSelected,
+      spotlightSlotId: nextSpotlight,
     })
   }
 
@@ -246,6 +261,7 @@ export class Stage {
   private clone(overrides: {
     slots?: readonly Slot[]
     selectedSlotId?: SlotId
+    spotlightSlotId?: SlotId
     audioChannel?: AudioChannel
     outputOpen?: boolean
     layoutMode?: LayoutMode
@@ -253,6 +269,7 @@ export class Stage {
     return new Stage({
       slots: overrides.slots ?? this.slots,
       selectedSlotId: overrides.selectedSlotId ?? this.selectedSlotId,
+      spotlightSlotId: overrides.spotlightSlotId ?? this.spotlightSlotId,
       audioChannel: overrides.audioChannel ?? this.audioChannel,
       outputOpen: overrides.outputOpen ?? this.outputOpen,
       layoutMode: overrides.layoutMode ?? this.layoutMode,

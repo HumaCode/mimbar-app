@@ -16,6 +16,10 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   const [draftName, setDraftName] = useState(slot.name)
 
   const selectSlot = useStageStore((state) => state.selectSlot)
+  const setSpotlightSlot = useStageStore((state) => state.setSpotlightSlot)
+  const layoutMode = useStageStore((state) => state.dto.layoutMode)
+  const spotlightSlotId = useStageStore((state) => state.dto.spotlightSlotId)
+  const slots = useStageStore((state) => state.dto.slots)
   const renameSlot = useStageStore((state) => state.renameSlot)
   const toggleSlot = useStageStore((state) => state.toggleSlot)
   const setSlotVolume = useStageStore((state) => state.setSlotVolume)
@@ -98,6 +102,30 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {layoutMode === 'spotlight' && slot.active && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation()
+                setSpotlightSlot(slot.id)
+              }}
+              title="Jadikan sorotan utama pada layout Sorot Utama"
+              className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                (slots.some((s) => s.active && s.id === spotlightSlotId)
+                  ? spotlightSlotId
+                  : slots.find((s) => s.active)?.id) === slot.id
+                  ? 'bg-[var(--mimbar-accent-soft)] text-[var(--mimbar-accent)]'
+                  : 'bg-[var(--mimbar-surface)] text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-border)] hover:text-[var(--mimbar-text)]'
+              }`}
+            >
+              {(slots.some((s) => s.active && s.id === spotlightSlotId)
+                ? spotlightSlotId
+                : slots.find((s) => s.active)?.id) === slot.id
+                ? '★ Utama'
+                : 'Sorot'}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={(event) => {

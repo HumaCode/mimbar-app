@@ -97,6 +97,12 @@ export function ExternalOutputApp() {
                   slot={slot}
                   mode="output"
                   desktopBackgroundUrl={dto.desktopBackgroundUrl}
+                  onToggleVideo={() =>
+                    window.mimbarApi?.dispatchRemoteAction({
+                      type: 'toggleSlotVideo',
+                      slotId: slot.id,
+                    })
+                  }
                   onScrollRatioChange={(leftRatio, topRatio) =>
                     window.mimbarApi?.dispatchRemoteAction({
                       type: 'setSlotScroll',
@@ -109,6 +115,30 @@ export function ExternalOutputApp() {
                 <div className="group/corner absolute top-0 left-0 z-10 p-3">
                   <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover/corner:opacity-100">
                     <span className="font-semibold">{slot.name}</span>
+                    {dto.layoutMode === 'spotlight' && activeSlots.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          window.mimbarApi?.dispatchRemoteAction({
+                            type: 'setSpotlightSlot',
+                            slotId: slot.id,
+                          })
+                        }}
+                        disabled={
+                          (activeSlots.some((s) => s.id === dto.spotlightSlotId)
+                            ? dto.spotlightSlotId
+                            : activeSlots[0]?.id) === slot.id
+                        }
+                        className="rounded-lg bg-[var(--mimbar-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mimbar-text)] hover:bg-[var(--mimbar-accent)] hover:text-white disabled:bg-[var(--mimbar-accent)] disabled:text-white"
+                      >
+                        {(activeSlots.some((s) => s.id === dto.spotlightSlotId)
+                          ? dto.spotlightSlotId
+                          : activeSlots[0]?.id) === slot.id
+                          ? '★ Utama'
+                          : 'Jadikan Utama'}
+                      </button>
+                    )}
                     {slot.media && (
                       <div className="border-l border-[var(--mimbar-border)] pl-2">
                         <SlotViewerToolbar

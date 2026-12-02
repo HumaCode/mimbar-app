@@ -9,6 +9,7 @@ export function OutputView() {
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const toggleSlot = useStageStore((state) => state.toggleSlot)
   const selectSlot = useStageStore((state) => state.selectSlot)
+  const setSpotlightSlot = useStageStore((state) => state.setSpotlightSlot)
   const toggleAudioPlayback = useStageStore((state) => state.toggleAudioPlayback)
   const closeOutput = useStageStore((state) => state.closeOutput)
 
@@ -92,6 +93,27 @@ export function OutputView() {
                 <div className="group/corner absolute top-0 left-0 z-10 p-3">
                   <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text)] opacity-0 shadow-sm backdrop-blur-xs transition-opacity duration-200 group-hover/corner:opacity-100">
                     <span className="font-semibold">{slot.name}</span>
+                    {dto.layoutMode === 'spotlight' && activeSlots.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          setSpotlightSlot(slot.id)
+                        }}
+                        disabled={
+                          (activeSlots.some((s) => s.id === dto.spotlightSlotId)
+                            ? dto.spotlightSlotId
+                            : activeSlots[0]?.id) === slot.id
+                        }
+                        className="rounded-lg bg-[var(--mimbar-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mimbar-text)] hover:bg-[var(--mimbar-accent)] hover:text-white disabled:bg-[var(--mimbar-accent)] disabled:text-white"
+                      >
+                        {(activeSlots.some((s) => s.id === dto.spotlightSlotId)
+                          ? dto.spotlightSlotId
+                          : activeSlots[0]?.id) === slot.id
+                          ? '★ Utama'
+                          : 'Jadikan Utama'}
+                      </button>
+                    )}
                     {slot.media && (
                       <div className="border-l border-[var(--mimbar-border)] pl-2">
                         <SlotViewerToolbar slot={slot} compact />
@@ -112,7 +134,7 @@ export function OutputView() {
         className="fixed inset-x-0 bottom-0 z-50 flex min-h-12 items-end justify-center px-4 pb-5"
       >
         <div
-          className={`flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-4 py-2.5 shadow-md backdrop-blur-sm transition-all duration-200 ${
+          className={`flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-4 py-2.5 shadow-md backdrop-blur-sm transition-all duration-200 ${
             showBottomHud
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none translate-y-3 opacity-0'
@@ -137,15 +159,43 @@ export function OutputView() {
 
           <div className="h-5 w-px bg-[var(--mimbar-border)]" />
 
-          {focusedActiveSlot?.media && (
+          {focusedActiveSlot && (
             <>
               <div className="flex items-center gap-1.5">
-                {activeSlots.length > 1 && (
-                  <span className="text-[11px] font-medium text-[var(--mimbar-text-muted)]">
-                    {focusedActiveSlot.name}:
-                  </span>
+                <select
+                  aria-label="Pilih slot yang dikontrol"
+                  value={focusedActiveSlot.id}
+                  onChange={(event) => {
+                    selectSlot(event.target.value)
+                    event.currentTarget.blur()
+                  }}
+                  className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-2 py-1 text-xs font-semibold text-[var(--mimbar-text)] outline-none focus:border-[var(--mimbar-accent)]"
+                >
+                  {activeSlots.map((slot) => (
+                    <option key={slot.id} value={slot.id}>
+                      {slot.name}
+                    </option>
+                  ))}
+                </select>
+                {dto.layoutMode === 'spotlight' && activeSlots.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSpotlightSlot(focusedActiveSlot.id)}
+                    disabled={
+                      (activeSlots.some((s) => s.id === dto.spotlightSlotId)
+                        ? dto.spotlightSlotId
+                        : activeSlots[0]?.id) === focusedActiveSlot.id
+                    }
+                    className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--mimbar-text)] hover:bg-[var(--mimbar-accent)] hover:text-white disabled:border-[var(--mimbar-accent)] disabled:bg-[var(--mimbar-accent)] disabled:text-white"
+                  >
+                    {(activeSlots.some((s) => s.id === dto.spotlightSlotId)
+                      ? dto.spotlightSlotId
+                      : activeSlots[0]?.id) === focusedActiveSlot.id
+                      ? '★ Utama'
+                      : 'Jadikan Utama'}
+                  </button>
                 )}
-                <SlotViewerToolbar slot={focusedActiveSlot} compact />
+                {focusedActiveSlot.media && <SlotViewerToolbar slot={focusedActiveSlot} compact />}
               </div>
               <div className="h-5 w-px bg-[var(--mimbar-border)]" />
             </>

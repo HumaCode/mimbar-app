@@ -88,5 +88,16 @@ describe('ColumnsLayoutCalculator', () => {
       rowStart: 2,
       rowSpan: 1,
     })
+
+    const spotlightSecond = calculator.calculate(makeSlots(3), 'spotlight', 'slot-2')
+    expect(spotlightSecond.cells[0]).toEqual({
+      slotId: 'slot-2',
+      columnStart: 1,
+      columnSpan: 2,
+      rowStart: 1,
+      rowSpan: 2,
+    })
+    expect(spotlightSecond.cells[1].slotId).toBe('slot-1')
+    expect(spotlightSecond.cells[2].slotId).toBe('slot-3')
   })
 })

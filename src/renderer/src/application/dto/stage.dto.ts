@@ -48,6 +48,7 @@ export interface AudioChannelDto {
 export interface StageDto {
   slots: SlotDto[]
   selectedSlotId: string
+  spotlightSlotId: string
   audioChannel: AudioChannelDto
   outputOpen: boolean
   layoutMode: LayoutMode
@@ -78,6 +79,7 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
         : undefined,
     })),
     selectedSlotId: stage.selectedSlotId.value,
+    spotlightSlotId: stage.spotlightSlotId.value,
     audioChannel: {
       track: stage.audioChannel.track ? { ...stage.audioChannel.track } : undefined,
       playlist: stage.audioChannel.playlist.map((track) => ({ ...track })),
@@ -88,6 +90,10 @@ export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): St
     },
     outputOpen: stage.outputOpen,
     layoutMode: stage.layoutMode,
-    layout: layoutCalculator.calculate(stage.activeSlots, stage.layoutMode),
+    layout: layoutCalculator.calculate(
+      stage.activeSlots,
+      stage.layoutMode,
+      stage.spotlightSlotId.value,
+    ),
   }
 }

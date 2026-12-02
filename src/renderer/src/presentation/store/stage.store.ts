@@ -32,6 +32,7 @@ import { renameSlot as renameSlotUseCase } from '../../application/use-cases/ren
 import { setLayoutMode as setLayoutModeUseCase } from '../../application/use-cases/set-layout-mode'
 import { setSlotAudioDevice as setSlotAudioDeviceUseCase } from '../../application/use-cases/set-slot-audio-device'
 import { setSlotVolume as setSlotVolumeUseCase } from '../../application/use-cases/set-slot-volume'
+import { setSpotlightSlot as setSpotlightSlotUseCase } from '../../application/use-cases/set-spotlight-slot'
 import { toggleSlot as toggleSlotUseCase } from '../../application/use-cases/toggle-slot'
 import { toggleSlotVideo as toggleSlotVideoUseCase } from '../../application/use-cases/toggle-slot-video'
 import {
@@ -72,6 +73,7 @@ export interface StageStoreState {
   clearError: () => void
   clearMissingFilesWarning: () => void
   selectSlot: (slotId: string) => void
+  setSpotlightSlot: (slotId: string) => void
   setLayoutMode: (mode: LayoutMode) => void
   addSlot: () => void
   removeSlot: (slotId: string) => Promise<void>
@@ -224,6 +226,15 @@ export function createStageStore(customContainer?: AppContainer) {
       }
     },
 
+    setSpotlightSlot: (slotId) => {
+      try {
+        const nextStage = setSpotlightSlotUseCase(get().stage, slotId)
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      }
+    },
+
     setLayoutMode: (mode) => {
       try {
         const nextStage = setLayoutModeUseCase(get().stage, mode)
@@ -244,7 +255,10 @@ export function createStageStore(customContainer?: AppContainer) {
 
     removeSlot: async (slotId) => {
       try {
+        const exists = get().stage.slots.some((slot) => slot.id.value === slotId)
+        if (!exists) return
         const nextStage = await removeSlotUseCase(get().stage, slotId, container.mediaPlayer)
+        delete slotScrollPositions[slotId]
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
@@ -745,6 +759,9 @@ export function createStageStore(customContainer?: AppContainer) {
         case 'selectSlot':
           get().selectSlot(command.slotId)
           break
+        case 'setSpotlightSlot':
+          get().setSpotlightSlot(command.slotId)
+          break
         case 'toggleSlot':
           await get().toggleSlot(command.slotId)
           break
@@ -768,6 +785,9 @@ export function createStageStore(customContainer?: AppContainer) {
           break
         case 'setSlotScroll':
           get().setSlotScroll(command.slotId, command.leftRatio, command.topRatio)
+          break
+        case 'toggleSlotVideo':
+          await get().toggleSlotVideo(command.slotId)
           break
         case 'toggleAudio':
           await get().toggleAudioPlayback()

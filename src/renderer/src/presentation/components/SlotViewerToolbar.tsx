@@ -58,6 +58,14 @@ export function SlotViewerToolbar({ slot, compact = false, onCommand }: SlotView
     }
   }
 
+  const handleToggleVideo = () => {
+    if (onCommand) {
+      onCommand({ type: 'toggleSlotVideo', slotId: slot.id })
+    } else {
+      void toggleSlotVideo(slot.id)
+    }
+  }
+
   if (!slot.media) return null
 
   const isPdf = slot.media.type === 'pdf'
@@ -139,7 +147,7 @@ export function SlotViewerToolbar({ slot, compact = false, onCommand }: SlotView
           type="button"
           title={slot.videoPaused ? 'Putar video (Spasi)' : 'Jeda video (Spasi)'}
           aria-label={slot.videoPaused ? 'Putar video' : 'Jeda video'}
-          onClick={() => void toggleSlotVideo(slot.id)}
+          onClick={handleToggleVideo}
           className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
             slot.videoPaused
               ? 'bg-[var(--mimbar-accent)] text-white'
