@@ -1,0 +1,64 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mimbar-windows
+          path: |
+            release/MIMBAR Setup *.exe
+            release/MIMBAR *.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mimbar-linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+
+  publish-release:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            artifacts/mimbar-windows/* \
+            artifacts/mimbar-linux/* \
+            --title "MIMBAR ${GITHUB_REF_NAME}" \
+            --notes "Rilis resmi MIMBAR (Multimedia Interaktif Manajemen Bahan Acara Resmi) ${GITHUB_REF_NAME} untuk Windows (.exe) dan Linux (.AppImage, .deb)."
+
