@@ -28,6 +28,7 @@ interface CachedPageFrame {
 export class PdfRenderer {
   private readonly documentCache = new Map<string, Promise<PDFDocumentProxy>>()
   private readonly frameCache = new Map<string, CachedPageFrame>()
+  private readonly inflightPrefetch = new Set<string>()
   private readonly activeTasks = new WeakMap<HTMLCanvasElement, RenderTask>()
   private readonly latestRequestToken = new WeakMap<HTMLCanvasElement, number>()
   private requestCounter = 0
@@ -143,7 +144,8 @@ export class PdfRenderer {
         rotation: request.rotation ?? 0,
         fitMode: request.fitMode ?? 'page',
       })
-      if (this.frameCache.has(key)) continue
+      if (this.frameCache.has(key) || this.inflightPrefetch.has(key)) continue
+      this.inflightPrefetch.add(key)
 
       void this.renderToOffscreen(doc, targetPage, request)
         .then((frame) => {
@@ -153,6 +155,9 @@ export class PdfRenderer {
         })
         .catch(() => {
           // Abaikan kegagalan prefetch latar belakang
+        })
+        .finally(() => {
+          this.inflightPrefetch.delete(key)
         })
     }
   }

@@ -54,6 +54,12 @@ export class OutputWindowManager {
       }
     })
 
+    win.webContents.on('did-finish-load', () => {
+      if (this.lastState !== null && !win.isDestroyed()) {
+        win.webContents.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, this.lastState)
+      }
+    })
+
     win.on('closed', () => {
       this.outputWindow = null
       this.onClosedCallback?.()

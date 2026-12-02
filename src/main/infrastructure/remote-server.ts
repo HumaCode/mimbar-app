@@ -76,9 +76,10 @@ export class RemoteControlServer {
   }
 
   broadcastState(state: unknown): void {
-    this.lastState = state
+    const lightweightState = sanitizeRemoteState(state)
+    this.lastState = lightweightState
     if (this.clients.size === 0) return
-    const payload = encodeWsTextFrame(JSON.stringify({ type: 'state', payload: state }))
+    const payload = encodeWsTextFrame(JSON.stringify({ type: 'state', payload: lightweightState }))
     for (const socket of this.clients) {
       if (!socket.destroyed) {
         socket.write(payload)
@@ -215,6 +216,14 @@ export function decodeWsFrame(
   }
 
   return { opcode, payload: rawPayload, consumed: totalLength }
+}
+
+function sanitizeRemoteState(state: unknown): unknown {
+  if (!state || typeof state !== 'object' || !('desktopBackgroundUrl' in state)) {
+    return state
+  }
+  const { desktopBackgroundUrl: _omitted, ...rest } = state as Record<string, unknown>
+  return rest
 }
 
 function getLocalIpv4Urls(port: number): string[] {

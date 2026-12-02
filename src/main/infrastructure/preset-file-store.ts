@@ -57,21 +57,22 @@ export class PresetFileStore {
   async list(): Promise<StoredPreset[]> {
     await mkdir(this.baseDir, { recursive: true })
     const entries = await readdir(this.baseDir, { withFileTypes: true })
-    const presets: StoredPreset[] = []
+    const jsonEntries = entries.filter((entry) => entry.isFile() && entry.name.endsWith('.json'))
 
-    for (const entry of entries) {
-      if (!entry.isFile() || !entry.name.endsWith('.json')) continue
-      try {
-        const raw = await readFile(join(this.baseDir, entry.name), 'utf-8')
-        const parsed = presetSchema.safeParse(JSON.parse(raw))
-        if (parsed.success) {
-          presets.push(parsed.data)
+    const loaded = await Promise.all(
+      jsonEntries.map(async (entry) => {
+        try {
+          const raw = await readFile(join(this.baseDir, entry.name), 'utf-8')
+          const parsed = presetSchema.safeParse(JSON.parse(raw))
+          return parsed.success ? parsed.data : null
+        } catch {
+          // Abaikan file preset yang rusak agar preset lain tetap terbaca
+          return null
         }
-      } catch {
-        // Abaikan file preset yang rusak agar preset lain tetap terbaca
-      }
-    }
+      }),
+    )
 
+    const presets = loaded.filter((item): item is StoredPreset => item !== null)
     return presets.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   }
 
