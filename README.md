@@ -27,11 +27,12 @@
 | Fitur                                  | Ringkasan                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **1–6 Slot Materi Independen**         | Mendukung **PDF** (navigasi halaman cepat dengan _double-buffered_ & _prefetch_), **Gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **Video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan **bar durasi**, tombol **⏮ Ulang**, _loop_ otomatis, & opsi **Autoplay: Off / On**). |
+| **Ambil Materi dari Link (`+ Link`)**  | Tempel link **Google Drive** (PDF/Gambar/Video otomatis terunduh), **YouTube** (streaming langsung + **⬇ Unduh Offline** kualitas HD hingga **1080p/720p**), maupun video publik **TikTok & Instagram** langsung ke slot.                                                                                   |
 | **4 Mode Tata Letak & Transisi Halus** | **Layar Tunggal** (dengan efek _crossfade_ mulus antar layar), **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar), **Grid** seimbang, dan **Sorot Utama** (1 slot utama besar + slot pendukung) tampil fullscreen penuh di proyektor.                                                                |
 | **Musik Latar, Playlist & YouTube**    | Jalur **Musik Latar** terpisah (ikon piringan hitam berputar, bar durasi, **⏮ Ulang**, **Ulangi**, `setSinkId`) yang mendukung file audio lokal maupun **link YouTube** (audio tersembunyi + **⬇ Unduh Offline** non-blocking agar bebas iklan & stabil offline).                                           |
 | **Multi-Monitor & Mode Extend**        | Saat terhubung ke proyektor/HDMI (mode **Extend**), output tampil fullscreen bersih di proyektor sementara laptop tetap menampilkan Papan Kontrol.                                                                                                                                                          |
 | **Latar Belakang Saat Slot Kosong**    | Otomatis menampilkan wallpaper desktop Windows atau gambar latar kustom yang dipilih di **Pengaturan**.                                                                                                                                                                                                     |
-| **Preset Acara & Cara Penggunaan**     | Simpan/muat ulang susunan slot, layout, volume, serta playlist dalam JSON, dilengkapi menu **Cara Penggunaan** interaktif dengan filter kategori & ilustrasi visual di dalam aplikasi.                                                                                                                      |
+| **Preset, File Unduhan & Panduan**     | Simpan/muat ulang preset dalam JSON, kelola hasil unduhan di menu **File Unduhan** (folder otomatis per preset, **Preview**, **Download** salinan, & **Hapus**), serta menu **Cara Penggunaan** interaktif di dalam aplikasi.                                                                               |
 | **Remote Control via HP (Wi-Fi/LAN)**  | Server HTTP + WebSocket lokal bawaan (`port 4120`) untuk mengontrol slot, PDF, musik latar, volume, dan output dari browser HP di jaringan yang sama.                                                                                                                                                       |
 | **Keamanan & Offline Utama**           | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP ketat, worker PDF lokal (`pdfjs-dist`), dan protokol `media://` terbatas.                                                                                                                                                          |
 
@@ -152,6 +153,7 @@ Proyek ini memisahkan logika bisnis inti dari Electron, React, dan API browser a
 ```text
 mimbar/
 ├─ .github/workflows/ci.yml           # Pipeline CI (typecheck, lint, format, test, build)
+├─ .github/workflows/release.yml      # Pipeline rilis otomatis Windows & Linux saat push tag v*
 ├─ .oxlintrc.json                     # Konfigurasi oxlint (TypeScript & React)
 ├─ .prettierrc / .prettierignore      # Konfigurasi Prettier
 ├─ electron.vite.config.ts            # Konfigurasi electron-vite (main, preload, renderer)
@@ -176,10 +178,12 @@ mimbar/
 │  │  │  └─ youtube-handlers.ts       # Handler metadata & unduhan audio YouTube
 │  │  └─ infrastructure/
 │  │     ├─ desktop-wallpaper.ts      # Pembaca wallpaper desktop Windows
+│  │     ├─ downloaded-files-service.ts # Layanan folder preset, preview, ekspor & hapus file unduhan
+│  │     ├─ media-link-service.ts     # Pengunduh Google Drive, YouTube HD, TikTok & IG non-blocking
 │  │     ├─ media-protocol.ts         # Protokol khusus media:// dengan allowlist & HTTP Range
 │  │     ├─ preset-file-store.ts      # Penyimpanan preset JSON tervalidasi Zod
 │  │     ├─ remote-server.ts          # Server HTTP + WebSocket lokal untuk kontrol dari HP
-│  │     └─ youtube-service.ts        # Pengambil info & pengunduh audio YouTube non-blocking (yt-dlp)
+│  │     └─ youtube-service.ts        # Pengambil info & pengelola yt-dlp / ffmpeg statis
 │  ├─ preload/
 │  │  └─ index.ts                     # contextBridge API minimal & bertipe (window.mimbarApi)
 │  └─ renderer/
