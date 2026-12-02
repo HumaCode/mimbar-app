@@ -3,18 +3,14 @@ import type { AudioTrack } from '../../domain/entities/audio-channel'
 
 interface SlotAudioChain {
   element: HTMLMediaElement
-  gainNode: GainNode
 }
 
 export class WebAudioEngine implements AudioEnginePort {
-  private context: AudioContext | null = null
-  private readonly elementSources = new WeakMap<HTMLMediaElement, MediaElementAudioSourceNode>()
   private readonly slotChains = new Map<string, SlotAudioChain>()
   private readonly slotVolumes = new Map<string, number>()
   private readonly slotDevices = new Map<string, string>()
 
   private channelAudio: HTMLAudioElement | null = null
-  private channelGain: GainNode | null = null
   private channelVolume = 80
   private channelDeviceId?: string
   private onEndedCallback: (() => void) | null = null
@@ -24,33 +20,10 @@ export class WebAudioEngine implements AudioEnginePort {
   }
 
   attachSlotElement(slotId: string, element: HTMLMediaElement): void {
-    const existing = this.slotChains.get(slotId)
-    if (existing?.element === element) {
-      return
-    }
-
-    const ctx = this.ensureContext()
-    if (!ctx) {
-      const vol = this.slotVolumes.get(slotId) ?? 100
-      element.volume = clampGain(vol)
-      return
-    }
-
-    let source = this.elementSources.get(element)
-    if (!source) {
-      source = ctx.createMediaElementSource(element)
-      this.elementSources.set(element, source)
-    } else {
-      source.disconnect()
-    }
-
-    const gainNode = ctx.createGain()
     const vol = this.slotVolumes.get(slotId) ?? 100
-    gainNode.gain.value = clampGain(vol)
-    source.connect(gainNode)
-    gainNode.connect(ctx.destination)
-
-    this.slotChains.set(slotId, { element, gainNode })
+    element.muted = false
+    element.volume = clampGain(vol)
+    this.slotChains.set(slotId, { element })
 
     const deviceId = this.slotDevices.get(slotId)
     if (deviceId) {
@@ -59,11 +32,7 @@ export class WebAudioEngine implements AudioEnginePort {
   }
 
   detachSlotElement(slotId: string): void {
-    const chain = this.slotChains.get(slotId)
-    if (chain) {
-      chain.gainNode.disconnect()
-      this.slotChains.delete(slotId)
-    }
+    this.slotChains.delete(slotId)
   }
 
   async loadTrack(track: AudioTrack): Promise<void> {
@@ -77,12 +46,7 @@ export class WebAudioEngine implements AudioEnginePort {
     this.slotVolumes.set(slotId, volume)
     const chain = this.slotChains.get(slotId)
     if (!chain) return
-
-    if (this.context) {
-      chain.gainNode.gain.setValueAtTime(clampGain(volume), this.context.currentTime)
-    } else {
-      chain.element.volume = clampGain(volume)
-    }
+    chain.element.volume = clampGain(volume)
   }
 
   async setSlotAudioDevice(slotId: string, deviceId?: string): Promise<void> {
@@ -106,21 +70,15 @@ export class WebAudioEngine implements AudioEnginePort {
 
   setChannelVolume(volume: number): void {
     this.channelVolume = volume
-    if (this.channelGain && this.context) {
-      this.channelGain.gain.setValueAtTime(clampGain(volume), this.context.currentTime)
-    } else if (this.channelAudio) {
+    if (this.channelAudio) {
       this.channelAudio.volume = clampGain(volume)
     }
   }
 
   async playChannel(loop = true): Promise<void> {
-    const ctx = this.ensureContext()
-    if (ctx && ctx.state === 'suspended') {
-      await ctx.resume()
-    }
-
     const audio = this.ensureChannelAudio()
     audio.loop = loop
+    audio.volume = clampGain(this.channelVolume)
     if (!audio.src) return
     await audio.play()
   }
@@ -135,15 +93,6 @@ export class WebAudioEngine implements AudioEnginePort {
     }
   }
 
-  private ensureContext(): AudioContext | null {
-    if (this.context) return this.context
-    if (typeof window === 'undefined' || typeof window.AudioContext === 'undefined') {
-      return null
-    }
-    this.context = new window.AudioContext()
-    return this.context
-  }
-
   private ensureChannelAudio(): HTMLAudioElement {
     if (this.channelAudio) {
       return this.channelAudio
@@ -151,25 +100,13 @@ export class WebAudioEngine implements AudioEnginePort {
 
     const audio = new Audio()
     audio.preload = 'auto'
+    audio.volume = clampGain(this.channelVolume)
     audio.addEventListener('ended', () => {
       this.onEndedCallback?.()
     })
     this.channelAudio = audio
     if (this.channelDeviceId) {
       void applySinkId(audio, this.channelDeviceId)
-    }
-
-    const ctx = this.ensureContext()
-    if (ctx) {
-      const source = ctx.createMediaElementSource(audio)
-      this.elementSources.set(audio, source)
-      const gain = ctx.createGain()
-      gain.gain.value = clampGain(this.channelVolume)
-      source.connect(gain)
-      gain.connect(ctx.destination)
-      this.channelGain = gain
-    } else {
-      audio.volume = clampGain(this.channelVolume)
     }
 
     return audio

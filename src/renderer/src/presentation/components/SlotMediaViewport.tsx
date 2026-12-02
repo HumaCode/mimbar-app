@@ -259,7 +259,11 @@ export function SlotMediaViewport({
               : mediaTransform
           }
           className={`${
-            isZoomedImage ? 'max-h-none max-w-none shrink-0' : 'max-h-full max-w-full'
+            isZoomedImage
+              ? 'max-h-none max-w-none shrink-0'
+              : mode === 'output'
+                ? 'h-full w-full'
+                : 'max-h-full max-w-full'
           } object-contain transition-transform duration-150`}
           onError={() =>
             setMediaErrorState({
@@ -308,9 +312,9 @@ export function SlotMediaViewport({
             void toggleSlotVideo(slot.id)
           }
         }}
-        className={`max-h-full max-w-full object-contain transition-transform duration-150 ${
-          mode === 'output' ? 'cursor-pointer' : ''
-        }`}
+        className={`${
+          mode === 'output' ? 'h-full w-full cursor-pointer' : 'max-h-full max-w-full'
+        } object-contain transition-transform duration-150`}
         onLoadedData={(event) => {
           const el = event.currentTarget
           if (Number.isFinite(el.duration) && el.duration > 0) {

@@ -76,11 +76,11 @@ export function OutputView() {
                     : undefined
                 }
                 className={`relative flex h-full min-h-0 w-full min-w-0 items-center justify-center overflow-hidden ${
-                  isWallpaperFallback
-                    ? 'p-0'
-                    : dto.layoutMode === 'single'
-                      ? 'bg-[var(--mimbar-card)] p-2'
-                      : 'rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs'
+                  isWallpaperFallback || dto.layoutMode === 'single'
+                    ? dto.layoutMode === 'single' && !isWallpaperFallback
+                      ? 'bg-[var(--mimbar-card)] p-0'
+                      : 'p-0'
+                    : 'rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs'
                 }`}
               >
                 <SlotMediaViewport

@@ -85,7 +85,7 @@ export function ExternalOutputApp() {
                   isWallpaperFallback
                     ? 'p-0'
                     : dto.layoutMode === 'single'
-                      ? 'bg-[var(--mimbar-card)] p-2'
+                      ? 'bg-[var(--mimbar-card)] p-0'
                       : `rounded-lg bg-[var(--mimbar-card)] p-2 shadow-xs ${
                           isSelected && activeSlots.length > 1
                             ? 'ring-2 ring-[var(--mimbar-accent)]'

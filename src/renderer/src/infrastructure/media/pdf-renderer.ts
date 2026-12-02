@@ -5,6 +5,8 @@ import type { SlotFitMode, SlotRotation } from '../../domain/entities/slot'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
+const MAX_RENDER_CACHE_ENTRIES = 12
+
 export interface PdfRenderRequest {
   location: string
   page: number
@@ -16,9 +18,19 @@ export interface PdfRenderRequest {
   fitMode?: SlotFitMode
 }
 
+interface CachedPageFrame {
+  offscreen: HTMLCanvasElement
+  cssWidth: number
+  cssHeight: number
+  totalPages: number
+}
+
 export class PdfRenderer {
   private readonly documentCache = new Map<string, Promise<PDFDocumentProxy>>()
+  private readonly frameCache = new Map<string, CachedPageFrame>()
   private readonly activeTasks = new WeakMap<HTMLCanvasElement, RenderTask>()
+  private readonly latestRequestToken = new WeakMap<HTMLCanvasElement, number>()
+  private requestCounter = 0
 
   async loadDocument(location: string): Promise<PDFDocumentProxy> {
     let cached = this.documentCache.get(location)
@@ -51,15 +63,108 @@ export class PdfRenderer {
       rotation = 0,
       fitMode = 'page',
     } = request
+
+    const token = ++this.requestCounter
+    this.latestRequestToken.set(canvas, token)
+
     const doc = await this.loadDocument(location)
+    if (this.latestRequestToken.get(canvas) !== token) {
+      return { totalPages: doc.numPages }
+    }
+
     const totalPages = doc.numPages
     const safePage = Math.min(Math.max(1, page), totalPages)
-    const pdfPage = await doc.getPage(safePage)
+    const cacheKey = buildCacheKey({
+      location,
+      page: safePage,
+      maxWidth,
+      maxHeight,
+      zoom,
+      rotation,
+      fitMode,
+    })
+
+    const cachedFrame = this.frameCache.get(cacheKey)
+    if (cachedFrame) {
+      // Touch entry for LRU order
+      this.frameCache.delete(cacheKey)
+      this.frameCache.set(cacheKey, cachedFrame)
+      blitFrameToCanvas(cachedFrame, canvas)
+      this.prefetchAdjacentPages(doc, safePage, request)
+      return { totalPages }
+    }
 
     const previousTask = this.activeTasks.get(canvas)
     if (previousTask) {
       previousTask.cancel()
     }
+
+    const frame = await this.renderToOffscreen(doc, safePage, request, (task) => {
+      this.activeTasks.set(canvas, task)
+    })
+
+    if (this.latestRequestToken.get(canvas) !== token || !frame) {
+      return { totalPages }
+    }
+
+    this.storeInCache(cacheKey, frame)
+    blitFrameToCanvas(frame, canvas)
+    this.prefetchAdjacentPages(doc, safePage, request)
+    return { totalPages }
+  }
+
+  async disposeDocument(location: string): Promise<void> {
+    for (const key of this.frameCache.keys()) {
+      if (key.startsWith(`${location}|`)) {
+        this.frameCache.delete(key)
+      }
+    }
+    const cached = this.documentCache.get(location)
+    if (!cached) return
+    this.documentCache.delete(location)
+    const doc = await cached.catch(() => null)
+    await doc?.cleanup()
+  }
+
+  private prefetchAdjacentPages(
+    doc: PDFDocumentProxy,
+    currentPage: number,
+    request: PdfRenderRequest,
+  ): void {
+    const candidates = [currentPage + 1, currentPage - 1].filter((p) => p >= 1 && p <= doc.numPages)
+
+    for (const targetPage of candidates) {
+      const key = buildCacheKey({
+        location: request.location,
+        page: targetPage,
+        maxWidth: request.maxWidth,
+        maxHeight: request.maxHeight,
+        zoom: request.zoom ?? 1,
+        rotation: request.rotation ?? 0,
+        fitMode: request.fitMode ?? 'page',
+      })
+      if (this.frameCache.has(key)) continue
+
+      void this.renderToOffscreen(doc, targetPage, request)
+        .then((frame) => {
+          if (frame) {
+            this.storeInCache(key, frame)
+          }
+        })
+        .catch(() => {
+          // Abaikan kegagalan prefetch latar belakang
+        })
+    }
+  }
+
+  private async renderToOffscreen(
+    doc: PDFDocumentProxy,
+    pageNumber: number,
+    request: PdfRenderRequest,
+    onTaskCreated?: (task: RenderTask) => void,
+  ): Promise<CachedPageFrame | null> {
+    const { maxWidth, maxHeight, zoom = 1, rotation = 0, fitMode = 'page' } = request
+    const pdfPage = await doc.getPage(pageNumber)
 
     const totalRotation = (pdfPage.rotate + rotation) % 360
     const baseViewport = pdfPage.getViewport({ scale: 1, rotation: totalRotation })
@@ -72,22 +177,21 @@ export class PdfRenderer {
     const cssViewport = pdfPage.getViewport({ scale: finalScale, rotation: totalRotation })
     const renderViewport = pdfPage.getViewport({ scale: finalScale * dpr, rotation: totalRotation })
 
-    canvas.width = Math.max(1, Math.floor(renderViewport.width))
-    canvas.height = Math.max(1, Math.floor(renderViewport.height))
-    canvas.style.width = `${Math.floor(cssViewport.width)}px`
-    canvas.style.height = `${Math.floor(cssViewport.height)}px`
+    const offscreen = document.createElement('canvas')
+    offscreen.width = Math.max(1, Math.floor(renderViewport.width))
+    offscreen.height = Math.max(1, Math.floor(renderViewport.height))
 
-    const ctx = canvas.getContext('2d')
+    const ctx = offscreen.getContext('2d')
     if (!ctx) {
       throw new Error('Canvas 2D context tidak tersedia.')
     }
 
     const renderTask = pdfPage.render({
       canvasContext: ctx,
-      canvas,
+      canvas: offscreen,
       viewport: renderViewport,
     })
-    this.activeTasks.set(canvas, renderTask)
+    onTaskCreated?.(renderTask)
 
     try {
       await renderTask.promise
@@ -97,23 +201,51 @@ export class PdfRenderer {
         (error.name === 'RenderingCancelledException' ||
           error.message.includes('Rendering cancelled'))
       ) {
-        return { totalPages }
+        return null
       }
       throw error
-    } finally {
-      if (this.activeTasks.get(canvas) === renderTask) {
-        this.activeTasks.delete(canvas)
-      }
     }
 
-    return { totalPages }
+    return {
+      offscreen,
+      cssWidth: Math.floor(cssViewport.width),
+      cssHeight: Math.floor(cssViewport.height),
+      totalPages: doc.numPages,
+    }
   }
 
-  async disposeDocument(location: string): Promise<void> {
-    const cached = this.documentCache.get(location)
-    if (!cached) return
-    this.documentCache.delete(location)
-    const doc = await cached.catch(() => null)
-    await doc?.cleanup()
+  private storeInCache(key: string, frame: CachedPageFrame): void {
+    if (this.frameCache.has(key)) {
+      this.frameCache.delete(key)
+    } else if (this.frameCache.size >= MAX_RENDER_CACHE_ENTRIES) {
+      const oldestKey = this.frameCache.keys().next().value
+      if (oldestKey) {
+        this.frameCache.delete(oldestKey)
+      }
+    }
+    this.frameCache.set(key, frame)
   }
+}
+
+function blitFrameToCanvas(frame: CachedPageFrame, target: HTMLCanvasElement): void {
+  target.width = frame.offscreen.width
+  target.height = frame.offscreen.height
+  target.style.width = `${frame.cssWidth}px`
+  target.style.height = `${frame.cssHeight}px`
+  const ctx = target.getContext('2d')
+  if (ctx) {
+    ctx.drawImage(frame.offscreen, 0, 0)
+  }
+}
+
+function buildCacheKey(params: {
+  location: string
+  page: number
+  maxWidth: number
+  maxHeight: number
+  zoom: number
+  rotation: SlotRotation
+  fitMode: SlotFitMode
+}): string {
+  return `${params.location}|${params.page}|${params.maxWidth}x${params.maxHeight}|${params.zoom}|${params.rotation}|${params.fitMode}`
 }
