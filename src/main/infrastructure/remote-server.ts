@@ -35,9 +35,17 @@ export class RemoteControlServer {
     server.on('upgrade', (req, socket) => this.handleUpgrade(req, socket))
 
     await new Promise<void>((resolve, reject) => {
-      server.once('error', reject)
+      const onError = (err: NodeJS.ErrnoException) => {
+        if (err.code === 'EADDRINUSE' && preferredPort !== 0) {
+          server.listen(0, '0.0.0.0')
+          return
+        }
+        server.off('error', onError)
+        reject(err)
+      }
+      server.on('error', onError)
       server.listen(preferredPort, '0.0.0.0', () => {
-        server.off('error', reject)
+        server.off('error', onError)
         const address = server.address()
         if (address && typeof address === 'object') {
           this.port = address.port
@@ -215,14 +223,12 @@ function getLocalIpv4Urls(port: number): string[] {
   for (const entries of Object.values(interfaces)) {
     if (!entries) continue
     for (const info of entries) {
-      if (info.family === 'IPv4' && !info.internal) {
+      if (info.family === 'IPv4' && !info.internal && !info.address.startsWith('169.254.')) {
         urls.push(`http://${info.address}:${port}`)
       }
     }
   }
-  if (urls.length === 0) {
-    urls.push(`http://127.0.0.1:${port}`)
-  }
+  urls.push(`http://127.0.0.1:${port}`)
   return urls
 }
 

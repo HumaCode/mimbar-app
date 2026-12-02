@@ -40,7 +40,7 @@ export class OutputWindowManager {
       backgroundColor: '#ECEAE4',
       show: false,
       webPreferences: {
-        preload: join(__dirname, '../../preload/index.js'),
+        preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
@@ -66,7 +66,7 @@ export class OutputWindowManager {
       url.searchParams.set('mode', 'output')
       void win.loadURL(url.toString())
     } else {
-      void win.loadFile(join(__dirname, '../../renderer/index.html'), {
+      void win.loadFile(join(__dirname, '../renderer/index.html'), {
         query: { mode: 'output' },
       })
     }

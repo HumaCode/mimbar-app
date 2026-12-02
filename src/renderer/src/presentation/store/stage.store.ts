@@ -610,15 +610,21 @@ export function createStageStore(customContainer?: AppContainer) {
     },
 
     pickCustomBackground: async () => {
-      if (typeof window === 'undefined' || !window.mimbarApi) return
-      const picked = await window.mimbarApi.pickBackgroundImage()
-      if (!picked) return
+      if (typeof window === 'undefined') return
+      let location: string | null = null
+      if (window.mimbarApi) {
+        const picked = await window.mimbarApi.pickBackgroundImage()
+        location = picked?.location ?? null
+      } else {
+        location = await pickBrowserBackgroundImage()
+      }
+      if (!location) return
       try {
-        window.localStorage.setItem(CUSTOM_BG_STORAGE_KEY, picked.location)
+        window.localStorage.setItem(CUSTOM_BG_STORAGE_KEY, location)
       } catch {
         // Abaikan jika storage penuh
       }
-      set({ customBackgroundUrl: picked.location })
+      set({ customBackgroundUrl: location })
       commit(set, get().stage)
     },
 
@@ -837,4 +843,51 @@ function formatError(error: unknown): string {
     return error.message
   }
   return 'Terjadi kesalahan yang tidak diketahui.'
+}
+
+function pickBrowserBackgroundImage(): Promise<string | null> {
+  if (typeof document === 'undefined') return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const input = document.createElement('input')
+    input.type = 'file'
+    input.accept = 'image/*'
+    input.style.display = 'none'
+
+    let settled = false
+    const finish = (value: string | null) => {
+      if (settled) return
+      settled = true
+      input.remove()
+      resolve(value)
+    }
+
+    input.addEventListener('change', () => {
+      const file = input.files?.[0]
+      if (!file) {
+        finish(null)
+        return
+      }
+      const reader = new FileReader()
+      reader.onload = () => {
+        finish(typeof reader.result === 'string' ? reader.result : null)
+      }
+      reader.onerror = () => finish(null)
+      reader.readAsDataURL(file)
+    })
+
+    window.addEventListener(
+      'focus',
+      () => {
+        window.setTimeout(() => {
+          if (!settled && !input.files?.length) {
+            finish(null)
+          }
+        }, 300)
+      },
+      { once: true },
+    )
+
+    document.body.appendChild(input)
+    input.click()
+  })
 }

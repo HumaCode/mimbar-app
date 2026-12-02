@@ -1,7 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useStageStore } from '../../store/stage.store'
 
 export function SettingsView() {
+  const [refreshingDisplays, setRefreshingDisplays] = useState(false)
+  const [displayStatusNote, setDisplayStatusNote] = useState<string | null>(null)
+  const [refreshingAudio, setRefreshingAudio] = useState(false)
+  const [audioStatusNote, setAudioStatusNote] = useState<string | null>(null)
+
   const dto = useStageStore((state) => state.dto)
   const displays = useStageStore((state) => state.displays)
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
@@ -21,6 +26,8 @@ export function SettingsView() {
   const startRemoteServer = useStageStore((state) => state.startRemoteServer)
   const stopRemoteServer = useStageStore((state) => state.stopRemoteServer)
   const refreshRemoteStatus = useStageStore((state) => state.refreshRemoteStatus)
+
+  const isElectron = typeof window !== 'undefined' && Boolean(window.mimbarApi)
 
   useEffect(() => {
     void refreshDisplays()
@@ -42,10 +49,18 @@ export function SettingsView() {
             </div>
             <button
               type="button"
-              onClick={() => void refreshDisplays()}
-              className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+              disabled={refreshingDisplays || !isElectron}
+              onClick={() => {
+                setRefreshingDisplays(true)
+                void refreshDisplays().finally(() => {
+                  setRefreshingDisplays(false)
+                  const count = useStageStore.getState().displays.length
+                  setDisplayStatusNote(`Daftar layar diperbarui (${count} layar terdeteksi).`)
+                })
+              }}
+              className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Muat ulang layar
+              {refreshingDisplays ? 'Memuat...' : 'Muat ulang layar'}
             </button>
           </div>
 
@@ -67,6 +82,11 @@ export function SettingsView() {
                 </option>
               ))}
             </select>
+            <p className="mt-2 text-xs text-[var(--mimbar-text-muted)]">
+              {!isElectron
+                ? 'Mode pratinjau browser: deteksi multi-monitor hanya tersedia di jendela aplikasi Electron.'
+                : (displayStatusNote ?? `${displays.length} layar terdeteksi saat ini.`)}
+            </p>
           </div>
         </div>
 
@@ -85,7 +105,7 @@ export function SettingsView() {
               <button
                 type="button"
                 onClick={() => void pickCustomBackground()}
-                className="rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+                className="cursor-pointer rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:opacity-90 active:scale-95"
               >
                 Pilih gambar latar
               </button>
@@ -93,15 +113,16 @@ export function SettingsView() {
                 <button
                   type="button"
                   onClick={resetCustomBackground}
-                  className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+                  className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95"
                 >
                   Pakai wallpaper desktop
                 </button>
               ) : (
                 <button
                   type="button"
+                  disabled={!isElectron}
                   onClick={() => void refreshDesktopWallpaper()}
-                  className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+                  className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Muat ulang wallpaper
                 </button>
@@ -138,20 +159,28 @@ export function SettingsView() {
               <button
                 type="button"
                 onClick={() => void stopRemoteServer()}
-                className="rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-4 py-2 text-xs font-semibold hover:bg-[var(--mimbar-border)]"
+                className="cursor-pointer rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-4 py-2 text-xs font-semibold transition-transform hover:bg-[var(--mimbar-border)] active:scale-95"
               >
                 Matikan Remote
               </button>
             ) : (
               <button
                 type="button"
+                disabled={!isElectron}
                 onClick={() => void startRemoteServer(4120)}
-                className="rounded-xl bg-[var(--mimbar-accent)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                className="cursor-pointer rounded-xl bg-[var(--mimbar-accent)] px-4 py-2 text-xs font-semibold text-white transition-transform hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Aktifkan Remote
               </button>
             )}
           </div>
+
+          {!isElectron && (
+            <p className="mt-3 text-xs text-[var(--mimbar-text-muted)]">
+              Mode pratinjau browser: server remote HP hanya dapat dijalankan dari jendela aplikasi
+              desktop Electron.
+            </p>
+          )}
 
           {remoteStatus.running && (
             <div className="mt-4 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-3.5 text-xs">
@@ -181,12 +210,23 @@ export function SettingsView() {
             </div>
             <button
               type="button"
-              onClick={() => void refreshAudioDevices()}
-              className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--mimbar-border)]"
+              disabled={refreshingAudio}
+              onClick={() => {
+                setRefreshingAudio(true)
+                void refreshAudioDevices().finally(() => {
+                  setRefreshingAudio(false)
+                  const count = useStageStore.getState().audioDevices.length
+                  setAudioStatusNote(`Daftar audio diperbarui (${count} perangkat ditemukan).`)
+                })
+              }}
+              className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95 disabled:opacity-50"
             >
-              Segarkan audio
+              {refreshingAudio ? 'Menyegarkan...' : 'Segarkan audio'}
             </button>
           </div>
+          {audioStatusNote && (
+            <p className="mt-2 text-xs text-[var(--mimbar-text-muted)]">{audioStatusNote}</p>
+          )}
 
           <div className="mt-4 space-y-3">
             {dto.slots.map((slot) => (
