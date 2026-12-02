@@ -46,7 +46,7 @@ export class Stage {
     const initialSlots =
       props?.slots && props.slots.length > 0
         ? props.slots
-        : [Slot.create({ id: SlotId.create('slot-1'), name: 'Materi 1' })]
+        : [Slot.create({ id: SlotId.create('slot-1'), name: 'Layar 1' })]
 
     if (initialSlots.length < MIN_SLOTS) {
       throw new MinimumSlotRequiredError(MIN_SLOTS)
@@ -284,7 +284,7 @@ export class Stage {
     }
     return Slot.create({
       id: SlotId.create(`slot-${index}`),
-      name: `Materi ${index}`,
+      name: `Layar ${index}`,
     })
   }
 }

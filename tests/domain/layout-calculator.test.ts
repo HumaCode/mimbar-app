@@ -5,7 +5,7 @@ import { SlotId } from '@/domain/value-objects/slot-id'
 
 function makeSlots(count: number): Slot[] {
   return Array.from({ length: count }, (_, i) =>
-    Slot.create({ id: SlotId.create(`slot-${i + 1}`), name: `Materi ${i + 1}`, active: true }),
+    Slot.create({ id: SlotId.create(`slot-${i + 1}`), name: `Layar ${i + 1}`, active: true }),
   )
 }
 

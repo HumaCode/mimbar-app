@@ -7,7 +7,7 @@ describe('Stage', () => {
   it('dimulai dengan minimal 1 slot default', () => {
     const stage = Stage.create()
     expect(stage.slots).toHaveLength(1)
-    expect(stage.slots[0].name).toBe('Materi 1')
+    expect(stage.slots[0].name).toBe('Layar 1')
     expect(stage.selectedSlotId.value).toBe('slot-1')
   })
 
