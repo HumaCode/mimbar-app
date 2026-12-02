@@ -24,16 +24,16 @@
 
 ## ✨ Fitur Utama
 
-| Fitur                                 | Ringkasan                                                                                                                                                                                                                                                     |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **1–6 Slot Materi Independen**        | Mendukung **PDF** (navigasi halaman cepat dengan _double-buffered_ & _prefetch_), **Gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **Video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan _loop_ otomatis & kontrol putar/jeda). |
-| **4 Mode Tata Letak Output**          | **Layar Tunggal**, **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar), **Grid** seimbang, dan **Sorot Utama** (1 slot utama besar + slot pendukung).                                                                                                   |
-| **Audio & Musik Latar Terpisah**      | Volume `0–100%` per slot, jalur **Musik Latar** dengan **playlist** multi-lagu, putar/jeda, ulangi, lanjut otomatis, serta pemilihan perangkat audio (`setSinkId`).                                                                                           |
-| **Multi-Monitor & Mode Extend**       | Saat terhubung ke proyektor/HDMI (mode **Extend**), output tampil fullscreen bersih di proyektor sementara laptop tetap menampilkan Papan Kontrol.                                                                                                            |
-| **Latar Belakang Saat Slot Kosong**   | Otomatis menampilkan wallpaper desktop Windows atau gambar latar kustom yang dipilih di **Pengaturan**.                                                                                                                                                       |
-| **Preset Acara**                      | Simpan dan muat ulang susunan slot, layout, volume, serta playlist musik latar dalam format JSON (lengkap dengan deteksi file hilang).                                                                                                                        |
-| **Remote Control via HP (Wi-Fi/LAN)** | Server HTTP + WebSocket lokal bawaan (`port 4120`) untuk mengontrol slot, PDF, musik latar, volume, dan output dari browser HP di jaringan yang sama.                                                                                                         |
-| **Keamanan & Offline Penuh**          | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP ketat, worker PDF lokal (`pdfjs-dist`), dan protokol `media://` terbatas.                                                                                                            |
+| Fitur                                  | Ringkasan                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1–6 Slot Materi Independen**         | Mendukung **PDF** (navigasi halaman cepat dengan _double-buffered_ & _prefetch_), **Gambar** (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.svg`), dan **Video** (`.mp4`, `.webm`, `.mov`, `.mkv`, `.m4v` dengan **bar durasi**, tombol **⏮ Ulang**, _loop_ otomatis, & opsi **Autoplay: Off / On**). |
+| **4 Mode Tata Letak & Transisi Halus** | **Layar Tunggal** (dengan efek _crossfade_ mulus antar layar), **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar), **Grid** seimbang, dan **Sorot Utama** (1 slot utama besar + slot pendukung) tampil fullscreen penuh di proyektor.                                                                |
+| **Musik Latar, Playlist & YouTube**    | Jalur **Musik Latar** terpisah (ikon piringan hitam berputar, bar durasi, **⏮ Ulang**, **Ulangi**, `setSinkId`) yang mendukung file audio lokal maupun **link YouTube** (audio tersembunyi + **⬇ Unduh Offline** non-blocking agar bebas iklan & stabil offline).                                           |
+| **Multi-Monitor & Mode Extend**        | Saat terhubung ke proyektor/HDMI (mode **Extend**), output tampil fullscreen bersih di proyektor sementara laptop tetap menampilkan Papan Kontrol.                                                                                                                                                          |
+| **Latar Belakang Saat Slot Kosong**    | Otomatis menampilkan wallpaper desktop Windows atau gambar latar kustom yang dipilih di **Pengaturan**.                                                                                                                                                                                                     |
+| **Preset Acara & Cara Penggunaan**     | Simpan/muat ulang susunan slot, layout, volume, serta playlist dalam JSON, dilengkapi menu **Cara Penggunaan** interaktif dengan filter kategori & ilustrasi visual di dalam aplikasi.                                                                                                                      |
+| **Remote Control via HP (Wi-Fi/LAN)**  | Server HTTP + WebSocket lokal bawaan (`port 4120`) untuk mengontrol slot, PDF, musik latar, volume, dan output dari browser HP di jaringan yang sama.                                                                                                                                                       |
+| **Keamanan & Offline Utama**           | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP ketat, worker PDF lokal (`pdfjs-dist`), dan protokol `media://` terbatas.                                                                                                                                                          |
 
 ---
 
@@ -131,14 +131,16 @@ pnpm build         # Build produksi main, preload, dan renderer
 
 ## ⌨️ Pintasan Keyboard
 
-| Tombol    | Fungsi                                                        |
-| --------- | ------------------------------------------------------------- |
-| `1` – `6` | Aktifkan / nonaktifkan slot ke-1 sampai ke-6                  |
-| `N`       | Putar / jeda musik latar                                      |
-| `↑` / `↓` | Naikkan / turunkan volume slot terpilih (±5%)                 |
-| `←` / `→` | Pindah halaman PDF sebelumnya / berikutnya pada slot terpilih |
-| `F`       | Buka / tutup layar output                                     |
-| `Esc`     | Tutup layar output                                            |
+| Tombol          | Fungsi                                                        |
+| --------------- | ------------------------------------------------------------- |
+| `1` – `6`       | Aktifkan / nonaktifkan slot ke-1 sampai ke-6                  |
+| `N`             | Putar / jeda musik latar                                      |
+| `Spasi`         | Putar / jeda video pada slot terpilih                         |
+| `↑` / `↓`       | Naikkan / turunkan volume video slot terpilih (±5%)           |
+| `←` / `→`       | Pindah halaman PDF sebelumnya / berikutnya pada slot terpilih |
+| `+` / `−` / `0` | Perbesar, perkecil, atau reset tampilan slot ke 100%          |
+| `F`             | Buka / tutup layar output                                     |
+| `Esc`           | Tutup layar output                                            |
 
 ---
 
@@ -170,12 +172,14 @@ mimbar/
 │  │  │  ├─ dialog-handlers.ts        # Handler dialog pilih materi & audio/playlist
 │  │  │  ├─ display-handlers.ts       # Handler daftar layar & sinkronisasi output
 │  │  │  ├─ preset-handlers.ts        # Handler baca/tulis/validasi file preset
-│  │  │  └─ remote-handlers.ts        # Handler server kontrol jarak jauh
+│  │  │  ├─ remote-handlers.ts        # Handler server kontrol jarak jauh
+│  │  │  └─ youtube-handlers.ts       # Handler metadata & unduhan audio YouTube
 │  │  └─ infrastructure/
 │  │     ├─ desktop-wallpaper.ts      # Pembaca wallpaper desktop Windows
 │  │     ├─ media-protocol.ts         # Protokol khusus media:// dengan allowlist & HTTP Range
 │  │     ├─ preset-file-store.ts      # Penyimpanan preset JSON tervalidasi Zod
-│  │     └─ remote-server.ts          # Server HTTP + WebSocket lokal untuk kontrol dari HP
+│  │     ├─ remote-server.ts          # Server HTTP + WebSocket lokal untuk kontrol dari HP
+│  │     └─ youtube-service.ts        # Pengambil info & pengunduh audio YouTube non-blocking (yt-dlp)
 │  ├─ preload/
 │  │  └─ index.ts                     # contextBridge API minimal & bertipe (window.mimbarApi)
 │  └─ renderer/
