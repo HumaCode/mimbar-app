@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AudioDock } from '../features/audio-dock/AudioDock'
+import { FilesView } from '../features/files/FilesView'
 import { GuideView } from '../features/guide/GuideView'
 import { ExternalOutputApp } from '../features/output-view/ExternalOutputApp'
 import { OutputView } from '../features/output-view/OutputView'
@@ -9,7 +10,7 @@ import { StageBoard } from '../features/stage-board/StageBoard'
 import { useHotkeys } from '../hooks/use-hotkeys'
 import { useStageStore } from '../store/stage.store'
 
-type NavTab = 'panggung' | 'preset' | 'pengaturan' | 'panduan'
+type NavTab = 'panggung' | 'preset' | 'file' | 'pengaturan' | 'panduan'
 
 function isExternalOutputMode(): boolean {
   if (typeof window === 'undefined') return false
@@ -96,6 +97,11 @@ function ControlApp() {
             onClick={() => setActiveTab('preset')}
           />
           <NavButton
+            label="File Unduhan"
+            active={activeTab === 'file'}
+            onClick={() => setActiveTab('file')}
+          />
+          <NavButton
             label="Pengaturan"
             active={activeTab === 'pengaturan'}
             onClick={() => setActiveTab('pengaturan')}
@@ -126,9 +132,11 @@ function ControlApp() {
                 ? 'Papan Kontrol Panggung'
                 : activeTab === 'preset'
                   ? 'Preset Acara'
-                  : activeTab === 'pengaturan'
-                    ? 'Pengaturan'
-                    : 'Cara Penggunaan'}
+                  : activeTab === 'file'
+                    ? 'File Unduhan'
+                    : activeTab === 'pengaturan'
+                      ? 'Pengaturan'
+                      : 'Cara Penggunaan'}
             </h2>
             <p className="text-xs text-[var(--mimbar-text-muted)]">
               {activeCount === 0
@@ -196,6 +204,8 @@ function ControlApp() {
         )}
 
         {activeTab === 'preset' && <PresetsView onLoaded={() => setActiveTab('panggung')} />}
+
+        {activeTab === 'file' && <FilesView />}
 
         {activeTab === 'pengaturan' && <SettingsView />}
 

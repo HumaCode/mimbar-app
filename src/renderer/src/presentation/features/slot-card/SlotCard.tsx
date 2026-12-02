@@ -340,5 +340,5 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
 }
 
 function formatDisplayFileName(fileName: string): string {
-  return fileName.replace(/\s+\[(?:gdrive|youtube|tiktok|instagram)[^\]]*\]/i, '')
+  return fileName.replace(/\s+\[(?:hd-|gdrive|youtube|tiktok|instagram)[^\]]*\]/gi, '')
 }

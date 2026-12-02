@@ -59,6 +59,23 @@ export interface ResolvedMediaLinkPayload {
   videoId?: string
 }
 
+export interface DownloadedFileItemPayload {
+  id: string
+  fileName: string
+  location: string
+  category: 'materi' | 'video' | 'audio'
+  mediaType: 'pdf' | 'image' | 'video' | 'audio'
+  sizeBytes: number
+  updatedAt: string
+}
+
+export interface DownloadedFolderPayload {
+  id: string
+  name: string
+  kind: 'preset' | 'all'
+  files: DownloadedFileItemPayload[]
+}
+
 export type RemoteCommand =
   | { type: 'selectSlot'; slotId: string }
   | { type: 'setSpotlightSlot'; slotId: string }
@@ -108,6 +125,9 @@ export const IPC_CHANNELS = {
   MEDIA_RESOLVE_LINK: 'media:resolve-link',
   MEDIA_DOWNLOAD_YOUTUBE_VIDEO: 'media:download-youtube-video',
   MEDIA_LINK_PROGRESS: 'media:link-progress',
+  FILES_LIST_FOLDERS: 'files:list-folders',
+  FILES_EXPORT: 'files:export',
+  FILES_DELETE: 'files:delete',
 } as const
 
 export interface MimbarApi {
@@ -148,4 +168,7 @@ export interface MimbarApi {
     title: string
   }) => Promise<ResolvedMediaLinkPayload>
   onMediaLinkProgress: (callback: (progress: MediaLinkProgressPayload) => void) => () => void
+  listDownloadedFolders: () => Promise<DownloadedFolderPayload[]>
+  exportDownloadedFile: (location: string) => Promise<boolean>
+  deleteDownloadedFile: (location: string) => Promise<boolean>
 }

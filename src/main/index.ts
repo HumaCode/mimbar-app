@@ -34,6 +34,7 @@ function registerIpcHandlers(): void {
   })
   registerYouTubeHandlers({
     getMainWindow: () => mainWindow,
+    presetStore,
   })
 }
 

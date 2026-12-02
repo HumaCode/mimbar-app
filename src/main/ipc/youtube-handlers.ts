@@ -2,12 +2,21 @@ import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc-contract'
 import {
+  deleteDownloadedFile,
+  exportDownloadedFile,
+  listDownloadedFolders,
+} from '../infrastructure/downloaded-files-service'
+import {
   downloadYouTubeSlotVideo,
   resolveOrDownloadMediaLink,
 } from '../infrastructure/media-link-service'
+import type { PresetFileStore } from '../infrastructure/preset-file-store'
 import { downloadYouTubeAudio, fetchYouTubeTrackInfo } from '../infrastructure/youtube-service'
 
-export function registerYouTubeHandlers(deps: { getMainWindow: () => BrowserWindow | null }): void {
+export function registerYouTubeHandlers(deps: {
+  getMainWindow: () => BrowserWindow | null
+  presetStore: PresetFileStore
+}): void {
   const sendProgress = (channel: string, progress: unknown) => {
     const mainWin = deps.getMainWindow()
     if (mainWin && !mainWin.isDestroyed()) {
@@ -59,4 +68,25 @@ export function registerYouTubeHandlers(deps: { getMainWindow: () => BrowserWind
       })
     },
   )
+
+  ipcMain.handle(IPC_CHANNELS.FILES_LIST_FOLDERS, () => {
+    const userData = app.getPath('userData')
+    return listDownloadedFolders({
+      presetStore: deps.presetStore,
+      slotDownloadsDir: join(userData, 'slot-downloads'),
+      audioDownloadsDir: join(userData, 'youtube-audio'),
+    })
+  })
+
+  ipcMain.handle(IPC_CHANNELS.FILES_EXPORT, (_event, location: string) =>
+    exportDownloadedFile(location),
+  )
+
+  ipcMain.handle(IPC_CHANNELS.FILES_DELETE, (_event, location: string) => {
+    const userData = app.getPath('userData')
+    return deleteDownloadedFile({
+      location,
+      allowedDirs: [join(userData, 'slot-downloads'), join(userData, 'youtube-audio')],
+    })
+  })
 }

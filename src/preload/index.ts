@@ -68,6 +68,9 @@ const mimbarApi: MimbarApi = {
     ipcRenderer.on(IPC_CHANNELS.MEDIA_LINK_PROGRESS, listener)
     return () => ipcRenderer.removeListener(IPC_CHANNELS.MEDIA_LINK_PROGRESS, listener)
   },
+  listDownloadedFolders: () => ipcRenderer.invoke(IPC_CHANNELS.FILES_LIST_FOLDERS),
+  exportDownloadedFile: (location) => ipcRenderer.invoke(IPC_CHANNELS.FILES_EXPORT, location),
+  deleteDownloadedFile: (location) => ipcRenderer.invoke(IPC_CHANNELS.FILES_DELETE, location),
 }
 
 contextBridge.exposeInMainWorld('mimbarApi', mimbarApi)
