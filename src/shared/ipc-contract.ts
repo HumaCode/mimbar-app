@@ -45,6 +45,20 @@ export interface YouTubeDownloadResultPayload {
   location: string
 }
 
+export interface MediaLinkProgressPayload {
+  slotId: string
+  stage: 'preparing' | 'downloading'
+  percent: number
+}
+
+export interface ResolvedMediaLinkPayload {
+  fileName: string
+  location: string
+  mediaType: 'video' | 'image' | 'pdf'
+  isStreamingYouTube?: boolean
+  videoId?: string
+}
+
 export type RemoteCommand =
   | { type: 'selectSlot'; slotId: string }
   | { type: 'setSpotlightSlot'; slotId: string }
@@ -91,6 +105,9 @@ export const IPC_CHANNELS = {
   YOUTUBE_GET_INFO: 'youtube:get-info',
   YOUTUBE_DOWNLOAD_AUDIO: 'youtube:download-audio',
   YOUTUBE_DOWNLOAD_PROGRESS: 'youtube:download-progress',
+  MEDIA_RESOLVE_LINK: 'media:resolve-link',
+  MEDIA_DOWNLOAD_YOUTUBE_VIDEO: 'media:download-youtube-video',
+  MEDIA_LINK_PROGRESS: 'media:link-progress',
 } as const
 
 export interface MimbarApi {
@@ -124,4 +141,11 @@ export interface MimbarApi {
   onYouTubeDownloadProgress: (
     callback: (progress: YouTubeDownloadProgressPayload) => void,
   ) => () => void
+  resolveMediaLink: (payload: { slotId: string; url: string }) => Promise<ResolvedMediaLinkPayload>
+  downloadYouTubeSlotVideo: (payload: {
+    slotId: string
+    videoId: string
+    title: string
+  }) => Promise<ResolvedMediaLinkPayload>
+  onMediaLinkProgress: (callback: (progress: MediaLinkProgressPayload) => void) => () => void
 }

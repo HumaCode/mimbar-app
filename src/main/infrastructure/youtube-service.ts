@@ -92,7 +92,7 @@ export async function fetchYouTubeTrackInfo(
 
 const inflightDownloads = new Map<string, Promise<YouTubeDownloadResult>>()
 
-async function resolveYtDlpExecutable(
+export async function resolveYtDlpExecutable(
   binDir: string,
   onProgress: (progress: YouTubeDownloadProgress) => void,
   videoId: string,
@@ -138,6 +138,54 @@ async function resolveYtDlpExecutable(
   }
 
   return localPath
+}
+
+export async function resolveFfmpegExecutable(
+  binDir: string,
+  onProgress: (progress: YouTubeDownloadProgress) => void,
+  videoId: string,
+): Promise<string | null> {
+  try {
+    await execFileAsync('ffmpeg', ['-version'], { windowsHide: true })
+    return 'ffmpeg'
+  } catch {
+    // Lanjut cek biner lokal di userData/bin
+  }
+
+  const fileName = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
+  const localPath = join(binDir, fileName)
+  try {
+    await access(localPath)
+    return localPath
+  } catch {
+    // Unduh ffmpeg statis resmi secara streaming (non-blocking)
+  }
+
+  onProgress({ videoId, percent: 0, stage: 'preparing' })
+  await mkdir(binDir, { recursive: true })
+  const tempPath = `${localPath}.tmp`
+  const downloadUrl =
+    process.platform === 'win32'
+      ? 'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-win32-x64'
+      : 'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-linux-x64'
+
+  try {
+    const response = await fetch(downloadUrl)
+    if (!response.ok || !response.body) {
+      return null
+    }
+    await pipeline(
+      Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+      createWriteStream(tempPath),
+    )
+    await rename(tempPath, localPath)
+    if (process.platform !== 'win32') {
+      await chmod(localPath, 0o755)
+    }
+    return localPath
+  } catch {
+    return null
+  }
 }
 
 function sanitizeFileName(name: string): string {

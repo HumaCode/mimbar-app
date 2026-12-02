@@ -306,14 +306,15 @@ export function OutputView() {
             </button>
           </div>
 
-          {focusedActiveSlot?.media?.type === 'video' && (
-            <VideoSeekbar
-              slotName={focusedActiveSlot.name}
-              currentTime={videoMetrics[focusedActiveSlot.id]?.currentTime ?? 0}
-              duration={videoMetrics[focusedActiveSlot.id]?.duration ?? 0}
-              onSeek={(time) => seekSlotVideo(focusedActiveSlot.id, time)}
-            />
-          )}
+          {focusedActiveSlot?.media?.type === 'video' &&
+            !focusedActiveSlot.media.location.startsWith('youtube:') && (
+              <VideoSeekbar
+                slotName={focusedActiveSlot.name}
+                currentTime={videoMetrics[focusedActiveSlot.id]?.currentTime ?? 0}
+                duration={videoMetrics[focusedActiveSlot.id]?.duration ?? 0}
+                onSeek={(time) => seekSlotVideo(focusedActiveSlot.id, time)}
+              />
+            )}
         </div>
       </div>
     </div>

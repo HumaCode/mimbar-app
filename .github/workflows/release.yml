@@ -61,4 +61,3 @@ jobs:
             artifacts/mimbar-linux/* \
             --title "MIMBAR ${GITHUB_REF_NAME}" \
             --notes "Rilis resmi MIMBAR (Multimedia Interaktif Manajemen Bahan Acara Resmi) ${GITHUB_REF_NAME} untuk Windows (.exe) dan Linux (.AppImage, .deb)."
-

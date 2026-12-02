@@ -24,6 +24,7 @@ export function SlotMediaViewport({
   const isApplyingSyncedScrollRef = useRef(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const ytIframeRef = useRef<HTMLIFrameElement | null>(null)
   const hoveringVideoRef = useRef(false)
   const previewPaintedForRef = useRef<string | null>(null)
   const lastAppliedSeekSeqRef = useRef<number>(0)
@@ -306,8 +307,100 @@ export function SlotMediaViewport({
     )
   }
 
+  useEffect(() => {
+    if (mode !== 'output' || media?.type !== 'video' || !media.location.startsWith('youtube:')) {
+      return
+    }
+    const win = ytIframeRef.current?.contentWindow
+    if (!win) return
+
+    const sendYt = (func: string, args: unknown[] = []) => {
+      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
+    }
+
+    sendYt('setVolume', [slot.volume])
+    if (slot.active && !slot.videoPaused) {
+      sendYt('unMute')
+      sendYt('playVideo')
+    } else {
+      sendYt('pauseVideo')
+    }
+  }, [media?.location, media?.type, mode, slot.active, slot.videoPaused, slot.volume])
+
+  useEffect(() => {
+    if (
+      mode !== 'output' ||
+      media?.type !== 'video' ||
+      !media.location.startsWith('youtube:') ||
+      !slot.videoSeek
+    ) {
+      return
+    }
+    if (slot.videoSeek.seq === lastAppliedSeekSeqRef.current) return
+    lastAppliedSeekSeqRef.current = slot.videoSeek.seq
+    const win = ytIframeRef.current?.contentWindow
+    if (!win) return
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: 'seekTo', args: [slot.videoSeek.time, true] }),
+      '*',
+    )
+  }, [media?.location, media?.type, mode, slot.videoSeek])
+
   const videoDuration =
     media && videoDurationState?.location === media.location ? videoDurationState.duration : null
+
+  if (media.type === 'video' && media.location.startsWith('youtube:')) {
+    const ytId = media.location.slice('youtube:'.length)
+    if (mode === 'preview') {
+      return (
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black/5">
+          <img
+            src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
+            alt={slot.name}
+            className="max-h-full max-w-full object-contain"
+          />
+          <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-[var(--mimbar-text)]/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white">
+            YOUTUBE
+          </span>
+        </div>
+      )
+    }
+
+    const embedParams = new URLSearchParams({
+      enablejsapi: '1',
+      rel: '0',
+      modestbranding: '1',
+      playsinline: '1',
+      autoplay: slot.active && !slot.videoPaused ? '1' : '0',
+    })
+    return (
+      <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black">
+        <iframe
+          ref={ytIframeRef}
+          src={`https://www.youtube.com/embed/${ytId}?${embedParams.toString()}`}
+          title={slot.name}
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowFullScreen
+          style={mediaTransform}
+          className="h-full w-full border-0 transition-transform duration-150"
+          onLoad={() => {
+            const win = ytIframeRef.current?.contentWindow
+            if (!win) return
+            win.postMessage(
+              JSON.stringify({ event: 'command', func: 'setVolume', args: [slot.volume] }),
+              '*',
+            )
+            if (slot.active && !slot.videoPaused) {
+              win.postMessage(
+                JSON.stringify({ event: 'command', func: 'playVideo', args: [] }),
+                '*',
+              )
+            }
+          }}
+        />
+      </div>
+    )
+  }
 
   return (
     <div

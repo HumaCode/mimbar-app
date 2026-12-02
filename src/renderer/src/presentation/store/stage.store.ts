@@ -46,6 +46,7 @@ import { createAppContainer, type AppContainer } from '../../composition-root'
 import type { Preset } from '../../domain/entities/preset'
 import { Stage } from '../../domain/entities/stage'
 import type { LayoutMode } from '../../domain/services/layout-calculator'
+import { MediaSource } from '../../domain/value-objects/media-source'
 import { SlotId } from '../../domain/value-objects/slot-id'
 import { listAudioOutputDevices } from '../../infrastructure/audio/web-audio-engine'
 
@@ -73,6 +74,7 @@ export interface StageStoreState {
   channelAudioMetrics: { currentTime: number; duration: number }
   youtubeAdding: boolean
   youtubeDownloads: Record<string, { stage: 'preparing' | 'downloading'; percent: number }>
+  slotLinkTasks: Record<string, { stage: 'preparing' | 'downloading'; percent: number }>
   errorMessage: string | null
   clearError: () => void
   clearMissingFilesWarning: () => void
@@ -88,6 +90,8 @@ export interface StageStoreState {
   setSlotAudioDevice: (slotId: string, deviceId?: string) => Promise<void>
   stepSelectedSlotVolume: (delta: number) => void
   assignMedia: (slotId: string) => Promise<void>
+  assignMediaFromLink: (slotId: string, url: string) => Promise<boolean>
+  downloadSlotYouTubeVideo: (slotId: string, videoId: string, title: string) => Promise<void>
   setSlotPdfTotalPages: (slotId: string, totalPages: number) => void
   changePdfPage: (slotId: string, page: number) => void
   stepPdfPage: (slotId: string, delta: -1 | 1) => void
@@ -233,6 +237,7 @@ export function createStageStore(customContainer?: AppContainer) {
     channelAudioMetrics: { currentTime: 0, duration: 0 },
     youtubeAdding: false,
     youtubeDownloads: {},
+    slotLinkTasks: {},
     errorMessage: null,
 
     clearError: () => set({ errorMessage: null }),
@@ -362,6 +367,113 @@ export function createStageStore(customContainer?: AppContainer) {
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatError(error) })
+      }
+    },
+
+    assignMediaFromLink: async (slotId, url) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) {
+        set({ errorMessage: 'Fitur ambil dari link hanya tersedia di aplikasi desktop MIMBAR.' })
+        return false
+      }
+      if (get().slotLinkTasks[slotId]) return false
+
+      set((state) => ({
+        slotLinkTasks: {
+          ...state.slotLinkTasks,
+          [slotId]: { stage: 'preparing', percent: 0 },
+        },
+        errorMessage: null,
+      }))
+
+      const unsubscribe = window.mimbarApi.onMediaLinkProgress((progress) => {
+        if (progress.slotId !== slotId) return
+        set((state) => ({
+          slotLinkTasks: {
+            ...state.slotLinkTasks,
+            [slotId]: { stage: progress.stage, percent: progress.percent },
+          },
+        }))
+      })
+
+      try {
+        const resolved = await window.mimbarApi.resolveMediaLink({ slotId, url })
+        const id = SlotId.create(slotId)
+        const media = MediaSource.create({
+          type: resolved.mediaType,
+          fileName: resolved.fileName,
+          location: resolved.location,
+        })
+        const nextStage = get().stage.assignMedia(id, media)
+        await container.mediaPlayer.load(nextStage.getSlot(id))
+        delete slotVideoSeeks[slotId]
+        set((state) => {
+          const { [slotId]: _removed, ...restMetrics } = state.videoMetrics
+          return { videoMetrics: restMetrics }
+        })
+        commit(set, nextStage)
+        return true
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+        return false
+      } finally {
+        unsubscribe()
+        set((state) => {
+          const { [slotId]: _done, ...rest } = state.slotLinkTasks
+          return { slotLinkTasks: rest }
+        })
+      }
+    },
+
+    downloadSlotYouTubeVideo: async (slotId, videoId, title) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return
+      if (get().slotLinkTasks[slotId]) return
+
+      set((state) => ({
+        slotLinkTasks: {
+          ...state.slotLinkTasks,
+          [slotId]: { stage: 'preparing', percent: 0 },
+        },
+        errorMessage: null,
+      }))
+
+      const unsubscribe = window.mimbarApi.onMediaLinkProgress((progress) => {
+        if (progress.slotId !== slotId) return
+        set((state) => ({
+          slotLinkTasks: {
+            ...state.slotLinkTasks,
+            [slotId]: { stage: progress.stage, percent: progress.percent },
+          },
+        }))
+      })
+
+      try {
+        const resolved = await window.mimbarApi.downloadYouTubeSlotVideo({
+          slotId,
+          videoId,
+          title,
+        })
+        const id = SlotId.create(slotId)
+        const currentSlot = get().stage.getSlot(id)
+        if (currentSlot.media?.location !== `youtube:${videoId}`) {
+          return
+        }
+        const media = MediaSource.create({
+          type: 'video',
+          fileName: resolved.fileName,
+          location: resolved.location,
+        })
+        const nextStage = get().stage.assignMedia(id, media)
+        await container.mediaPlayer.load(nextStage.getSlot(id))
+        delete slotVideoSeeks[slotId]
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatError(error) })
+      } finally {
+        unsubscribe()
+        set((state) => {
+          const { [slotId]: _done, ...rest } = state.slotLinkTasks
+          return { slotLinkTasks: rest }
+        })
       }
     },
 

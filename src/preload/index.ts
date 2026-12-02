@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import {
   IPC_CHANNELS,
   type DisplayInfo,
+  type MediaLinkProgressPayload,
   type MimbarApi,
   type RemoteCommand,
   type YouTubeDownloadProgressPayload,
@@ -57,6 +58,15 @@ const mimbarApi: MimbarApi = {
     ) => callback(progress)
     ipcRenderer.on(IPC_CHANNELS.YOUTUBE_DOWNLOAD_PROGRESS, listener)
     return () => ipcRenderer.removeListener(IPC_CHANNELS.YOUTUBE_DOWNLOAD_PROGRESS, listener)
+  },
+  resolveMediaLink: (payload) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_RESOLVE_LINK, payload),
+  downloadYouTubeSlotVideo: (payload) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_DOWNLOAD_YOUTUBE_VIDEO, payload),
+  onMediaLinkProgress: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, progress: MediaLinkProgressPayload) =>
+      callback(progress)
+    ipcRenderer.on(IPC_CHANNELS.MEDIA_LINK_PROGRESS, listener)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.MEDIA_LINK_PROGRESS, listener)
   },
 }
 

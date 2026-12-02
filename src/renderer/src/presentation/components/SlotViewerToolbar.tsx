@@ -26,6 +26,8 @@ export function SlotViewerToolbar({
   const toggleSlotVideo = useStageStore((state) => state.toggleSlotVideo)
   const toggleSlotVideoAutoplay = useStageStore((state) => state.toggleSlotVideoAutoplay)
   const seekSlotVideo = useStageStore((state) => state.seekSlotVideo)
+  const downloadSlotYouTubeVideo = useStageStore((state) => state.downloadSlotYouTubeVideo)
+  const slotLinkTask = useStageStore((state) => state.slotLinkTasks[slot.id])
   const videoMetrics = useStageStore((state) => state.videoMetrics[slot.id])
 
   const handleZoom = (delta: number) => {
@@ -96,6 +98,10 @@ export function SlotViewerToolbar({
 
   const isPdf = slot.media.type === 'pdf'
   const isVideo = slot.media.type === 'video'
+  const youtubeVideoId =
+    isVideo && slot.media.location.startsWith('youtube:')
+      ? slot.media.location.slice('youtube:'.length)
+      : null
   const totalPages = slot.media.totalPages
   const zoomPercent = Math.round(slot.zoom * 100)
   const hasCustomView = slot.zoom !== 1 || slot.rotation !== 0 || slot.fitMode !== 'page'
@@ -210,6 +216,27 @@ export function SlotViewerToolbar({
             >
               {slot.videoAutoplay ? 'Autoplay: On' : 'Autoplay: Off'}
             </button>
+            {youtubeVideoId && !compact && (
+              <button
+                type="button"
+                disabled={Boolean(slotLinkTask)}
+                title="Unduh video YouTube ini ke penyimpanan lokal agar bebas iklan & bisa diputar offline"
+                onClick={() =>
+                  void downloadSlotYouTubeVideo(
+                    slot.id,
+                    youtubeVideoId,
+                    slot.media?.fileName ?? 'youtube-video',
+                  )
+                }
+                className="rounded-lg border border-[var(--mimbar-accent)]/40 bg-[var(--mimbar-accent-soft)] px-2 py-1 text-[11px] font-semibold text-[var(--mimbar-accent)] transition-opacity hover:opacity-90 disabled:opacity-70"
+              >
+                {slotLinkTask
+                  ? slotLinkTask.stage === 'preparing'
+                    ? 'Menyiapkan...'
+                    : `${slotLinkTask.percent}%`
+                  : '⬇ Unduh Offline'}
+              </button>
+            )}
           </div>
         )}
 
@@ -259,8 +286,8 @@ export function SlotViewerToolbar({
         )}
       </div>
 
-      {/* Bar durasi khusus video untuk menggeser ke detik tertentu / ulang dari 0 */}
-      {isVideo && !hideSeekbar && (
+      {/* Bar durasi khusus video lokal untuk menggeser ke detik tertentu / ulang dari 0 */}
+      {isVideo && !youtubeVideoId && !hideSeekbar && (
         <VideoSeekbar
           slotName={slot.name}
           currentTime={videoMetrics?.currentTime ?? 0}

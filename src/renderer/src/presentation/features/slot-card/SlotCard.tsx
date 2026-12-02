@@ -14,6 +14,8 @@ interface SlotCardProps {
 export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   const [editingName, setEditingName] = useState(false)
   const [draftName, setDraftName] = useState(slot.name)
+  const [linkFormOpen, setLinkFormOpen] = useState(false)
+  const [linkUrl, setLinkUrl] = useState('')
 
   const selectSlot = useStageStore((state) => state.selectSlot)
   const setSpotlightSlot = useStageStore((state) => state.setSpotlightSlot)
@@ -24,7 +26,20 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   const toggleSlot = useStageStore((state) => state.toggleSlot)
   const setSlotVolume = useStageStore((state) => state.setSlotVolume)
   const assignMedia = useStageStore((state) => state.assignMedia)
+  const assignMediaFromLink = useStageStore((state) => state.assignMediaFromLink)
+  const slotLinkTask = useStageStore((state) => state.slotLinkTasks[slot.id])
   const removeSlot = useStageStore((state) => state.removeSlot)
+
+  const handleSubmitLink = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const trimmed = linkUrl.trim()
+    if (!trimmed || slotLinkTask) return
+    const ok = await assignMediaFromLink(slot.id, trimmed)
+    if (ok) {
+      setLinkUrl('')
+      setLinkFormOpen(false)
+    }
+  }
 
   const startEditing = () => {
     setDraftName(slot.name)
@@ -168,14 +183,14 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
       {slot.media ? (
         <>
           {/* Pratinjau materi */}
-          <div className="mt-3 min-h-44 w-full flex-1 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
+          <div className="mt-3 min-h-44 max-h-64 w-full flex-1 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
             <SlotMediaViewport slot={slot} mode="preview" />
           </div>
 
           {/* Info file & toolbar kontrol viewer (zoom, putar, fit, halaman PDF, video) */}
           <div className="mt-2.5 text-xs text-[var(--mimbar-text-muted)]">
             <p className="truncate" title={slot.media.fileName}>
-              {slot.media.fileName}
+              {formatDisplayFileName(slot.media.fileName)}
             </p>
             <div className="mt-2">
               <SlotViewerToolbar slot={slot} />
@@ -231,7 +246,48 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
         </button>
       )}
 
-      {/* Tombol pilih/ganti file & hapus */}
+      {/* Form tempel link Google Drive / YouTube / TikTok / Instagram */}
+      {linkFormOpen && (
+        <form
+          onSubmit={(event) => void handleSubmitLink(event)}
+          onClick={(event) => event.stopPropagation()}
+          className="mt-3 flex items-center gap-1.5 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-1.5"
+        >
+          <input
+            type="url"
+            value={linkUrl}
+            onChange={(event) => setLinkUrl(event.target.value)}
+            placeholder="Link Drive / YouTube / TikTok / IG..."
+            autoFocus
+            className="min-w-0 flex-1 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-2.5 py-1.5 text-xs text-[var(--mimbar-text)] outline-none focus:border-[var(--mimbar-accent)]"
+          />
+          <button
+            type="submit"
+            disabled={!linkUrl.trim() || Boolean(slotLinkTask)}
+            className="shrink-0 rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45"
+          >
+            {slotLinkTask
+              ? slotLinkTask.stage === 'preparing'
+                ? 'Menyiapkan...'
+                : `${slotLinkTask.percent}%`
+              : 'Ambil'}
+          </button>
+          <button
+            type="button"
+            title="Tutup"
+            aria-label="Batal tambah link"
+            onClick={() => {
+              setLinkFormOpen(false)
+              setLinkUrl('')
+            }}
+            className="shrink-0 rounded-lg border border-[var(--mimbar-border)] px-2 py-1.5 text-xs font-medium text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-surface)]"
+          >
+            ✕
+          </button>
+        </form>
+      )}
+
+      {/* Tombol pilih/ganti file, ambil dari link & hapus */}
       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
         <button
           type="button"
@@ -246,6 +302,23 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
           }`}
         >
           {slot.media ? 'Ganti file' : 'Pilih file'}
+        </button>
+
+        <button
+          type="button"
+          disabled={Boolean(slotLinkTask)}
+          title="Ambil PDF/Gambar/Video dari link Google Drive, YouTube, TikTok, atau IG"
+          onClick={(event) => {
+            event.stopPropagation()
+            setLinkFormOpen((prev) => !prev)
+          }}
+          className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--mimbar-text)] transition-colors hover:bg-[var(--mimbar-border)] disabled:opacity-60"
+        >
+          {slotLinkTask
+            ? slotLinkTask.stage === 'preparing'
+              ? 'Menyiapkan...'
+              : `${slotLinkTask.percent}%`
+            : '+ Link'}
         </button>
 
         {canRemove && (
@@ -264,4 +337,8 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
       </div>
     </article>
   )
+}
+
+function formatDisplayFileName(fileName: string): string {
+  return fileName.replace(/\s+\[(?:gdrive|youtube|tiktok|instagram)[^\]]*\]/i, '')
 }
