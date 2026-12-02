@@ -57,7 +57,7 @@ export function ExternalOutputApp() {
         )
       ) : (
         <div
-          className={`grid flex-1 ${dto.layoutMode === 'single' ? 'gap-0 p-0' : 'gap-2 p-2'}`}
+          className={`grid min-h-0 flex-1 ${dto.layoutMode === 'single' ? 'gap-0 p-0' : 'gap-2 p-2'}`}
           style={{
             gridTemplateColumns: `repeat(${Math.max(1, dto.layout.columns)}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${Math.max(1, dto.layout.rows)}, minmax(0, 1fr))`,
@@ -81,7 +81,7 @@ export function ExternalOutputApp() {
                       }
                     : undefined
                 }
-                className={`relative flex h-full w-full items-center justify-center overflow-hidden ${
+                className={`relative flex h-full min-h-0 w-full min-w-0 items-center justify-center overflow-hidden ${
                   isWallpaperFallback
                     ? 'p-0'
                     : dto.layoutMode === 'single'

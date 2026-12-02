@@ -20,6 +20,8 @@ export function SlotMediaViewport({
   const isApplyingSyncedScrollRef = useRef(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const hoveringVideoRef = useRef(false)
+  const previewPaintedForRef = useRef<string | null>(null)
   const [mediaErrorState, setMediaErrorState] = useState<{
     location: string
     message: string
@@ -274,11 +276,13 @@ export function SlotMediaViewport({
     <div
       className="relative flex h-full w-full items-center justify-center overflow-hidden"
       onMouseEnter={() => {
+        hoveringVideoRef.current = true
         if (mode === 'preview' && videoRef.current?.paused) {
           void videoRef.current.play().catch(() => {})
         }
       }}
       onMouseLeave={() => {
+        hoveringVideoRef.current = false
         if (mode === 'preview' && videoRef.current && !videoRef.current.paused) {
           videoRef.current.pause()
         }
@@ -301,11 +305,30 @@ export function SlotMediaViewport({
           }
           if (
             mode === 'preview' &&
-            el.currentTime === 0 &&
+            previewPaintedForRef.current !== media.location &&
             Number.isFinite(el.duration) &&
             el.duration > 0.2
           ) {
-            el.currentTime = Math.min(1, el.duration * 0.15)
+            el.currentTime = Math.min(1.5, el.duration * 0.2)
+          }
+        }}
+        onSeeked={(event) => {
+          const el = event.currentTarget
+          if (mode !== 'preview' || previewPaintedForRef.current === media.location) {
+            return
+          }
+          previewPaintedForRef.current = media.location
+          if (el.paused) {
+            void el
+              .play()
+              .then(() => {
+                window.setTimeout(() => {
+                  if (!hoveringVideoRef.current) {
+                    el.pause()
+                  }
+                }, 80)
+              })
+              .catch(() => {})
           }
         }}
         onError={() =>

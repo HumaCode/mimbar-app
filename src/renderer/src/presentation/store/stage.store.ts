@@ -133,7 +133,9 @@ export function createStageStore(customContainer?: AppContainer) {
   const CUSTOM_BG_STORAGE_KEY = 'mimbar:custom-background-url'
   const readStoredCustomBackground = (): string | null => {
     try {
-      return typeof window !== 'undefined' ? window.localStorage.getItem(CUSTOM_BG_STORAGE_KEY) : null
+      return typeof window !== 'undefined'
+        ? window.localStorage.getItem(CUSTOM_BG_STORAGE_KEY)
+        : null
     } catch {
       return null
     }

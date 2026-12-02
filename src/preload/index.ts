@@ -1,5 +1,10 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC_CHANNELS, type DisplayInfo, type MimbarApi, type RemoteCommand } from '@shared/ipc-contract'
+import {
+  IPC_CHANNELS,
+  type DisplayInfo,
+  type MimbarApi,
+  type RemoteCommand,
+} from '@shared/ipc-contract'
 
 const mimbarApi: MimbarApi = {
   getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
