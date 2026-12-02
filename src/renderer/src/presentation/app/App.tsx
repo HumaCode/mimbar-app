@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AudioDock } from '../features/audio-dock/AudioDock'
+import { GuideView } from '../features/guide/GuideView'
 import { ExternalOutputApp } from '../features/output-view/ExternalOutputApp'
 import { OutputView } from '../features/output-view/OutputView'
 import { PresetsView } from '../features/presets/PresetsView'
@@ -8,7 +9,7 @@ import { StageBoard } from '../features/stage-board/StageBoard'
 import { useHotkeys } from '../hooks/use-hotkeys'
 import { useStageStore } from '../store/stage.store'
 
-type NavTab = 'panggung' | 'preset' | 'pengaturan'
+type NavTab = 'panggung' | 'preset' | 'pengaturan' | 'panduan'
 
 function isExternalOutputMode(): boolean {
   if (typeof window === 'undefined') return false
@@ -99,6 +100,11 @@ function ControlApp() {
             active={activeTab === 'pengaturan'}
             onClick={() => setActiveTab('pengaturan')}
           />
+          <NavButton
+            label="Cara Penggunaan"
+            active={activeTab === 'panduan'}
+            onClick={() => setActiveTab('panduan')}
+          />
         </nav>
 
         <div className="mt-auto rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-3 text-[11px] leading-relaxed text-[var(--mimbar-text-muted)]">
@@ -120,7 +126,9 @@ function ControlApp() {
                 ? 'Papan Kontrol Panggung'
                 : activeTab === 'preset'
                   ? 'Preset Acara'
-                  : 'Pengaturan'}
+                  : activeTab === 'pengaturan'
+                    ? 'Pengaturan'
+                    : 'Cara Penggunaan'}
             </h2>
             <p className="text-xs text-[var(--mimbar-text-muted)]">
               {activeCount === 0
@@ -190,6 +198,8 @@ function ControlApp() {
         {activeTab === 'preset' && <PresetsView onLoaded={() => setActiveTab('panggung')} />}
 
         {activeTab === 'pengaturan' && <SettingsView />}
+
+        {activeTab === 'panduan' && <GuideView />}
       </div>
 
       <OutputView />
