@@ -31,3 +31,9 @@ nsis:
   shortcutName: MIMBAR
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
+linux:
+  icon: build/icon.png
+  category: AudioVideo
+  target:
+    - AppImage
+    - deb

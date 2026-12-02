@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "package:win": "pnpm build && electron-builder --win"
+    "package:win": "pnpm build && electron-builder --win",
+    "package:linux": "pnpm build && electron-builder --linux"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438",
