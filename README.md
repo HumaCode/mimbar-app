@@ -46,11 +46,11 @@ Pilih panduan sesuai sistem operasi laptop yang akan digunakan:
 
 Hasil build tersedia di folder `release/`:
 
-1. **Cara 1 — Installer (`MIMBAR Setup 1.0.0.exe`)** _(Disarankan)_
-   - Klik dua kali **`MIMBAR Setup 1.0.0.exe`**.
+1. **Cara 1 — Installer (`MIMBAR Setup 1.2.0.exe`)** _(Disarankan)_
+   - Klik dua kali **`MIMBAR Setup 1.2.0.exe`**.
    - Ikuti wizard instalasi (bisa memilih folder tujuan dan membuat shortcut di Desktop / Start Menu).
-2. **Cara 2 — Portable (`MIMBAR 1.0.0.exe`)**
-   - Salin file **`MIMBAR 1.0.0.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
+2. **Cara 2 — Portable (`MIMBAR 1.2.0.exe`)**
+   - Salin file **`MIMBAR 1.2.0.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
 
 > [!NOTE]
 > Jika muncul peringatan **Windows SmartScreen** (_"Windows protected your PC"_) saat pertama kali membuka aplikasi, klik **More info** lalu pilih **Run anyway**.
@@ -64,19 +64,19 @@ Setelah dibuild di lingkungan Linux (`pnpm package:linux`), tersedia dua pilihan
 1. **Cara 1 — AppImage (Semua Distro, Tanpa Install)** _(Disarankan)_
 
    ```bash
-   chmod +x MIMBAR-1.0.0.AppImage
-   ./MIMBAR-1.0.0.AppImage
+   chmod +x MIMBAR-1.2.0.AppImage
+   ./MIMBAR-1.2.0.AppImage
    ```
 
    > Jika distro Anda (misalnya Ubuntu 22.04/24.04) belum menyertakan FUSE untuk AppImage, pasang `libfuse2` atau jalankan dengan `--appimage-extract-and-run`:
    >
    > ```bash
-   > ./MIMBAR-1.0.0.AppImage --appimage-extract-and-run
+   > ./MIMBAR-1.2.0.AppImage --appimage-extract-and-run
    > ```
 
 2. **Cara 2 — Paket `.deb` (Ubuntu / Debian / Linux Mint)**
    ```bash
-   sudo apt install ./mimbar_1.0.0_amd64.deb
+   sudo apt install ./mimbar_1.2.0_amd64.deb
    ```
    Setelah terpasang, buka **MIMBAR** dari menu aplikasi atau jalankan `mimbar` di terminal.
 
@@ -125,7 +125,7 @@ pnpm build         # Build produksi main, preload, dan renderer
 
 | Target OS   | Perintah             | Output di `release/`                         | Jalankan di        |
 | ----------- | -------------------- | -------------------------------------------- | ------------------ |
-| **Windows** | `pnpm package:win`   | `MIMBAR Setup 1.0.0.exe`, `MIMBAR 1.0.0.exe` | Windows            |
+| **Windows** | `pnpm package:win`   | `MIMBAR Setup 1.2.0.exe`, `MIMBAR 1.2.0.exe` | Windows            |
 | **Linux**   | `pnpm package:linux` | `*.AppImage`, `*.deb`                        | Linux / WSL Ubuntu |
 
 ---
