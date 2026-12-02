@@ -38,6 +38,50 @@
 
 ---
 
+## 🖼️ Tampilan Aplikasi
+
+<div align="center">
+  <img src="spesifikasi/interface/1.png" alt="Papan Kontrol Panggung MIMBAR" width="100%" />
+  <p><em><strong>Papan Kontrol Panggung</strong> — Mengatur hingga 6 slot materi (PDF, Gambar, Video, Link/YouTube), 4 mode tata letak, bar durasi, volume per slot, dan Musik Latar.</em></p>
+</div>
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="spesifikasi/interface/2.png" alt="Preset Acara" width="100%" />
+      <br />
+      <strong>Preset Acara</strong>
+      <br />
+      <sub>Simpan dan muat ulang susunan panggung beserta tata letaknya dalam sekali klik.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="spesifikasi/interface/3.png" alt="File Unduhan" width="100%" />
+      <br />
+      <strong>Manajemen File Unduhan</strong>
+      <br />
+      <sub>Kelola materi &amp; video offline yang terkelompok otomatis per folder preset (Preview, Download, &amp; Hapus).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="spesifikasi/interface/4.png" alt="Pengaturan Aplikasi" width="100%" />
+      <br />
+      <strong>Pengaturan Multi-Monitor, Remote &amp; Audio</strong>
+      <br />
+      <sub>Pilih layar proyektor, latar belakang saat slot kosong, aktifkan Remote HP (Wi-Fi/LAN), dan arahkan keluaran audio.</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="spesifikasi/interface/5.png" alt="Cara Penggunaan MIMBAR" width="100%" />
+      <br />
+      <strong>Panduan Interaktif</strong>
+      <br />
+      <sub>Dokumentasi lengkap dan visual untuk operator acara langsung di dalam aplikasi.</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 📦 Instalasi untuk Pengguna (Tanpa Coding)
 
 Pilih panduan sesuai sistem operasi laptop yang akan digunakan:
