@@ -2,7 +2,10 @@
   <img src="build/icon.png" alt="MIMBAR Logo" width="88" height="88" />
   <h1>MIMBAR</h1>
   <p>
-    <strong>Aplikasi Multimedia Split-Layar Offline untuk Operator Acara, Forum, Seminar &amp; Rapat Besar</strong>
+    <strong>Multimedia Interaktif Manajemen Bahan Acara Resmi</strong>
+  </p>
+  <p>
+    Aplikasi Multimedia Split-Layar Offline untuk Operator Acara, Forum, Seminar &amp; Rapat Besar
   </p>
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-4C7C73?style=flat-square" alt="Platform Windows | Linux" />
@@ -15,7 +18,7 @@
 
 ---
 
-**MIMBAR** memisahkan **Papan Kontrol Operator** (di layar laptop) dengan **Layar Output Audiens** (di proyektor / TV / monitor kedua), sehingga operator dapat menyiapkan materi PDF, gambar, video, volume, serta musik latar tanpa terlihat oleh peserta acara.
+**MIMBAR** (_Multimedia Interaktif Manajemen Bahan Acara Resmi_) memisahkan **Papan Kontrol Operator** (di layar laptop) dengan **Layar Output Audiens** (di proyektor / TV / monitor kedua), sehingga operator dapat menyiapkan materi PDF, gambar, video, volume, serta musik latar tanpa terlihat oleh peserta acara.
 
 ---
 
