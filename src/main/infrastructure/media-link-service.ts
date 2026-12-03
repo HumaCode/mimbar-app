@@ -35,13 +35,17 @@ export interface DetectedLinkSource {
 }
 
 export function detectLinkSource(rawUrl: string): DetectedLinkSource | null {
-  const ytId = extractYouTubeVideoId(rawUrl)
+  const normalizedUrl = /^https?:\/\//i.test(rawUrl.trim())
+    ? rawUrl.trim()
+    : `https://${rawUrl.trim()}`
+
+  const ytId = extractYouTubeVideoId(normalizedUrl)
   if (ytId) {
     return { kind: 'youtube', id: ytId }
   }
 
   try {
-    const parsed = new URL(rawUrl.trim())
+    const parsed = new URL(normalizedUrl)
     const host = parsed.hostname.replace(/^www\./, '').replace(/^m\./, '')
 
     if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') {
@@ -94,9 +98,10 @@ export async function resolveOrDownloadMediaLink(params: {
   }
 
   if (detected.kind === 'youtube' && detected.id) {
+    const watchUrl = `https://www.youtube.com/watch?v=${detected.id}`
     let title = `YouTube (${detected.id})`
     try {
-      const info = await fetchYouTubeTrackInfo(params.url)
+      const info = await fetchYouTubeTrackInfo(watchUrl)
       if (info.title) {
         title = info.title
       }
@@ -376,18 +381,20 @@ async function downloadGoogleDriveFile(params: {
 }
 
 function extractGoogleDriveConfirmUrl(html: string, fileId: string): string | null {
-  const actionMatch = /action="(https:\/\/drive\.usercontent\.google\.com\/download[^"]*)"/i.exec(
-    html,
-  )
-  const uuidMatch = /name="uuid"\s+value="([^"]+)"/i.exec(html)
+  const actionMatch =
+    /action=['"](https:\/\/(?:drive\.usercontent\.google\.com|drive\.google\.com)\/(?:download|uc)[^'"]*)['"]/i.exec(
+      html,
+    )
+  const uuidMatch = /name=['"]uuid['"]\s+value=['"]([^'"]+)['"]/i.exec(html)
   const confirmMatch =
-    /name="confirm"\s+value="([^"]+)"/i.exec(html) ?? /confirm=([0-9A-Za-z_-]+)/.exec(html)
+    /name=['"]confirm['"]\s+value=['"]([^'"]+)['"]/i.exec(html) ??
+    /confirm=([0-9A-Za-z_-]+)/.exec(html)
 
   if (actionMatch?.[1]) {
     const url = new URL(actionMatch[1].replaceAll('&amp;', '&'))
     url.searchParams.set('id', fileId)
     url.searchParams.set('export', 'download')
-    if (confirmMatch?.[1]) url.searchParams.set('confirm', confirmMatch[1])
+    url.searchParams.set('confirm', confirmMatch?.[1] ?? 't')
     if (uuidMatch?.[1]) url.searchParams.set('uuid', uuidMatch[1])
     return url.toString()
   }

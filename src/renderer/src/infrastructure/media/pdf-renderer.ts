@@ -16,6 +16,7 @@ export interface PdfRenderRequest {
   zoom?: number
   rotation?: SlotRotation
   fitMode?: SlotFitMode
+  prefetch?: boolean
 }
 
 interface CachedPageFrame {
@@ -32,6 +33,8 @@ export class PdfRenderer {
   private readonly activeTasks = new WeakMap<HTMLCanvasElement, RenderTask>()
   private readonly latestRequestToken = new WeakMap<HTMLCanvasElement, number>()
   private requestCounter = 0
+  private activeForegroundRenders = 0
+  private prefetchChain: Promise<void> = Promise.resolve()
 
   async loadDocument(location: string): Promise<PDFDocumentProxy> {
     let cached = this.documentCache.get(location)
@@ -91,7 +94,9 @@ export class PdfRenderer {
       this.frameCache.delete(cacheKey)
       this.frameCache.set(cacheKey, cachedFrame)
       blitFrameToCanvas(cachedFrame, canvas)
-      this.prefetchAdjacentPages(doc, safePage, request)
+      if (request.prefetch !== false) {
+        this.prefetchAdjacentPages(doc, safePage, request)
+      }
       return { totalPages }
     }
 
@@ -100,12 +105,18 @@ export class PdfRenderer {
       previousTask.cancel()
     }
 
-    const inflight = this.inflightPrefetch.get(cacheKey)
-    const frame = inflight
-      ? await inflight
-      : await this.renderToOffscreen(doc, safePage, request, (task) => {
-          this.activeTasks.set(canvas, task)
-        })
+    this.activeForegroundRenders += 1
+    let frame: CachedPageFrame | null = null
+    try {
+      const inflight = this.inflightPrefetch.get(cacheKey)
+      frame = inflight
+        ? await inflight
+        : await this.renderToOffscreen(doc, safePage, request, (task) => {
+            this.activeTasks.set(canvas, task)
+          })
+    } finally {
+      this.activeForegroundRenders = Math.max(0, this.activeForegroundRenders - 1)
+    }
 
     if (this.latestRequestToken.get(canvas) !== token || !frame) {
       return { totalPages }
@@ -113,7 +124,9 @@ export class PdfRenderer {
 
     this.storeInCache(cacheKey, frame)
     blitFrameToCanvas(frame, canvas)
-    this.prefetchAdjacentPages(doc, safePage, request)
+    if (request.prefetch !== false) {
+      this.prefetchAdjacentPages(doc, safePage, request)
+    }
     return { totalPages }
   }
 
@@ -151,8 +164,13 @@ export class PdfRenderer {
       })
       if (this.frameCache.has(key) || this.inflightPrefetch.has(key)) continue
 
-      const promise = this.renderToOffscreen(doc, targetPage, request)
-        .then((frame) => {
+      // Jalankan prefetch berurutan agar tidak berebut worker dengan halaman utama yang aktif
+      const promise = this.prefetchChain
+        .then(async () => {
+          if (this.activeForegroundRenders > 0 || this.frameCache.has(key)) {
+            return null
+          }
+          const frame = await this.renderToOffscreen(doc, targetPage, request)
           if (frame) {
             this.storeInCache(key, frame)
           }
@@ -164,6 +182,7 @@ export class PdfRenderer {
         })
 
       this.inflightPrefetch.set(key, promise)
+      this.prefetchChain = promise.then(() => undefined)
     }
   }
 

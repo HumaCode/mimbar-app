@@ -46,6 +46,9 @@ function configureYouTubeEmbedHeaders(): void {
       if (!headers['Referer'] || headers['Referer'].startsWith('file://')) {
         headers['Referer'] = 'https://www.youtube.com/'
       }
+      if (!headers['Origin'] || headers['Origin'].startsWith('file://')) {
+        headers['Origin'] = 'https://www.youtube.com'
+      }
       callback({ requestHeaders: headers })
     },
   )

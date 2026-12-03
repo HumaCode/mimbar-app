@@ -12,10 +12,17 @@ interface PdfCanvasPanelProps {
   location: string
   page: number
   rotation: SlotDto['rotation']
+  prefetch?: boolean
   className?: string
 }
 
-function PdfCanvasPanel({ location, page, rotation, className = '' }: PdfCanvasPanelProps) {
+function PdfCanvasPanel({
+  location,
+  page,
+  rotation,
+  prefetch = true,
+  className = '',
+}: PdfCanvasPanelProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const pdfRenderer = useStageStore((state) => state.container.pdfRenderer)
@@ -47,6 +54,7 @@ function PdfCanvasPanel({ location, page, rotation, className = '' }: PdfCanvasP
         zoom: 1,
         rotation,
         fitMode: 'page',
+        prefetch,
       })
       .catch(() => {
         if (!cancelled) {
@@ -56,7 +64,7 @@ function PdfCanvasPanel({ location, page, rotation, className = '' }: PdfCanvasP
     return () => {
       cancelled = true
     }
-  }, [location, page, pdfRenderer, rotation, size.height, size.width])
+  }, [location, page, pdfRenderer, prefetch, rotation, size.height, size.width])
 
   return (
     <div
@@ -206,6 +214,7 @@ export function OperatorPreviewModal({ slot, onClose }: OperatorPreviewModalProp
                       location={media.location}
                       page={nextPage1}
                       rotation={slot.rotation}
+                      prefetch={false}
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-[var(--mimbar-text-muted)]">
@@ -239,6 +248,7 @@ export function OperatorPreviewModal({ slot, onClose }: OperatorPreviewModalProp
                       location={media.location}
                       page={nextPage2}
                       rotation={slot.rotation}
+                      prefetch={false}
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-xs text-[var(--mimbar-text-muted)]">

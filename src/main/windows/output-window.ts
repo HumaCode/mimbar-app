@@ -38,6 +38,7 @@ export class OutputWindowManager {
       width: targetDisplay.bounds.width,
       height: targetDisplay.bounds.height,
       fullscreen: true,
+      fullscreenable: true,
       autoHideMenuBar: true,
       icon: resolveAppIconPath(),
       backgroundColor: '#ECEAE4',
@@ -51,7 +52,10 @@ export class OutputWindowManager {
     })
 
     win.on('ready-to-show', () => {
+      win.setBounds(targetDisplay.bounds)
       win.show()
+      win.setFullScreen(true)
+      win.focus()
       if (this.lastState !== null) {
         win.webContents.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, this.lastState)
       }

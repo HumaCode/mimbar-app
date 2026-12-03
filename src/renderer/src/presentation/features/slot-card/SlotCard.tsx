@@ -271,7 +271,8 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
             className="flex items-center gap-1.5 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-1.5"
           >
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={linkUrl}
               onChange={(event) => {
                 setLinkUrl(event.target.value)
