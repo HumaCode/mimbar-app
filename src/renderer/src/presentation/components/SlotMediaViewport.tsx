@@ -135,7 +135,9 @@ export function SlotMediaViewport({
       .then(({ totalPages }) => {
         if (!cancelled) {
           setMediaErrorState(null)
-          setSlotPdfTotalPages(slot.id, totalPages)
+          if (mode === 'preview') {
+            setSlotPdfTotalPages(slot.id, totalPages)
+          }
         }
       })
       .catch((error) => {
@@ -157,6 +159,7 @@ export function SlotMediaViewport({
     containerSize.width,
     media?.location,
     media?.type,
+    mode,
     pdfRenderer,
     setSlotPdfTotalPages,
     slot.fitMode,

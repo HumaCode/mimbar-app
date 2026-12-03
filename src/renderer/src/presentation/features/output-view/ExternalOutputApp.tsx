@@ -106,7 +106,7 @@ export function ExternalOutputApp() {
                     ? 'pointer-events-auto z-20 opacity-100 transition-opacity duration-[420ms] ease-out'
                     : isOutgoing
                       ? 'pointer-events-none z-10 opacity-100'
-                      : 'pointer-events-none z-0 opacity-0'
+                      : 'pointer-events-none hidden z-0 opacity-0'
                 }`}
               >
                 <SlotMediaViewport

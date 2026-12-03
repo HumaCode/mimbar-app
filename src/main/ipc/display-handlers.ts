@@ -49,7 +49,11 @@ export function registerDisplayHandlers(deps: {
 
   ipcMain.handle(IPC_CHANNELS.OUTPUT_GET_STATE, () => deps.outputWindowManager.getLastState())
 
-  ipcMain.on(IPC_CHANNELS.OUTPUT_SYNC_STATE, (_event, state: unknown) => {
+  ipcMain.on(IPC_CHANNELS.OUTPUT_SYNC_STATE, (event, state: unknown) => {
+    const mainWin = deps.getMainWindow()
+    if (mainWin && !mainWin.isDestroyed() && event.sender !== mainWin.webContents) {
+      return
+    }
     deps.outputWindowManager.syncState(state)
     deps.remoteServer.broadcastState(state)
   })

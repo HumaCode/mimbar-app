@@ -191,6 +191,8 @@ export function createStageStore(customContainer?: AppContainer) {
 
   const syncExternal = (nextDto: StageDto) => {
     if (typeof window !== 'undefined' && window.mimbarApi) {
+      const isOutputMode = new URLSearchParams(window.location.search).get('mode') === 'output'
+      if (isOutputMode) return
       window.mimbarApi.syncOutputState(nextDto)
     }
   }
