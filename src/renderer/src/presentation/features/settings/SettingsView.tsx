@@ -8,6 +8,8 @@ export function SettingsView() {
   const [audioStatusNote, setAudioStatusNote] = useState<string | null>(null)
   const [refreshingWallpaper, setRefreshingWallpaper] = useState(false)
   const [wallpaperStatusNote, setWallpaperStatusNote] = useState<string | null>(null)
+  const [appVersion, setAppVersion] = useState<string | null>(null)
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
 
   const dto = useStageStore((state) => state.dto)
   const displays = useStageStore((state) => state.displays)
@@ -35,6 +37,12 @@ export function SettingsView() {
     void refreshDisplays()
     void refreshAudioDevices()
     void refreshRemoteStatus()
+    if (window.mimbarApi) {
+      void window.mimbarApi
+        .getAppVersion()
+        .then((version) => setAppVersion(version))
+        .catch(() => {})
+    }
   }, [refreshAudioDevices, refreshDisplays, refreshRemoteStatus])
 
   return (
@@ -211,10 +219,24 @@ export function SettingsView() {
                 Server aktif pada port {remoteStatus.port} ({remoteStatus.connectedClients}{' '}
                 perangkat terhubung)
               </p>
-              <ul className="mt-2 space-y-1 text-[var(--mimbar-text-muted)]">
+              <ul className="mt-2 space-y-1.5 text-[var(--mimbar-text-muted)]">
                 {remoteStatus.urls.map((url) => (
-                  <li key={url} className="font-mono text-xs text-[var(--mimbar-accent)]">
-                    {url}
+                  <li key={url} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs text-[var(--mimbar-accent)]">{url}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(url).then(() => {
+                          setCopiedUrl(url)
+                          window.setTimeout(() => {
+                            setCopiedUrl((prev) => (prev === url ? null : prev))
+                          }, 1500)
+                        })
+                      }}
+                      className="cursor-pointer rounded-md border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--mimbar-text)] hover:bg-[var(--mimbar-surface)]"
+                    >
+                      {copiedUrl === url ? 'Tersalin' : 'Salin'}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -289,6 +311,16 @@ export function SettingsView() {
             </div>
           </div>
         </div>
+
+        {/* Info versi aplikasi */}
+        {appVersion && (
+          <div className="flex items-center justify-between rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-5 py-3.5 text-xs text-[var(--mimbar-text-muted)]">
+            <span>MIMBAR — Multimedia Interaktif Manajemen Bahan Acara Resmi</span>
+            <span className="rounded-full bg-[var(--mimbar-surface)] px-2.5 py-0.5 font-semibold text-[var(--mimbar-text)]">
+              v{appVersion}
+            </span>
+          </div>
+        )}
       </div>
     </section>
   )
