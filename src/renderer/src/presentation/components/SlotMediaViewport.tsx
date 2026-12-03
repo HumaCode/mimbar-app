@@ -199,7 +199,14 @@ export function SlotMediaViewport({
   }, [audioEngine, media?.type, mode, slot.audioDeviceId, slot.id])
 
   useEffect(() => {
-    if (mode !== 'output' || media?.type !== 'video' || !slot.videoSeek) return
+    if (
+      mode !== 'output' ||
+      media?.type !== 'video' ||
+      media.location.startsWith('youtube:') ||
+      !slot.videoSeek
+    ) {
+      return
+    }
     if (slot.videoSeek.seq === lastAppliedSeekSeqRef.current) return
     lastAppliedSeekSeqRef.current = slot.videoSeek.seq
 
@@ -210,7 +217,46 @@ export function SlotMediaViewport({
         ? videoEl.duration
         : slot.videoSeek.time
     videoEl.currentTime = Math.min(Math.max(0, slot.videoSeek.time), maxTime)
-  }, [media?.type, mode, slot.videoSeek])
+  }, [media?.location, media?.type, mode, slot.videoSeek])
+
+  useEffect(() => {
+    if (mode !== 'output' || media?.type !== 'video' || !media.location.startsWith('youtube:')) {
+      return
+    }
+    const win = ytIframeRef.current?.contentWindow
+    if (!win) return
+
+    const sendYt = (func: string, args: unknown[] = []) => {
+      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
+    }
+
+    sendYt('setVolume', [slot.volume])
+    if (slot.active && !slot.videoPaused) {
+      sendYt('unMute')
+      sendYt('playVideo')
+    } else {
+      sendYt('pauseVideo')
+    }
+  }, [media?.location, media?.type, mode, slot.active, slot.videoPaused, slot.volume])
+
+  useEffect(() => {
+    if (
+      mode !== 'output' ||
+      media?.type !== 'video' ||
+      !media.location.startsWith('youtube:') ||
+      !slot.videoSeek
+    ) {
+      return
+    }
+    if (slot.videoSeek.seq === lastAppliedSeekSeqRef.current) return
+    lastAppliedSeekSeqRef.current = slot.videoSeek.seq
+    const win = ytIframeRef.current?.contentWindow
+    if (!win) return
+    win.postMessage(
+      JSON.stringify({ event: 'command', func: 'seekTo', args: [slot.videoSeek.time, true] }),
+      '*',
+    )
+  }, [media?.location, media?.type, mode, slot.videoSeek])
 
   if (!media) {
     if (mode === 'output' && desktopBackgroundUrl) {
@@ -311,45 +357,6 @@ export function SlotMediaViewport({
       </div>
     )
   }
-
-  useEffect(() => {
-    if (mode !== 'output' || media?.type !== 'video' || !media.location.startsWith('youtube:')) {
-      return
-    }
-    const win = ytIframeRef.current?.contentWindow
-    if (!win) return
-
-    const sendYt = (func: string, args: unknown[] = []) => {
-      win.postMessage(JSON.stringify({ event: 'command', func, args }), '*')
-    }
-
-    sendYt('setVolume', [slot.volume])
-    if (slot.active && !slot.videoPaused) {
-      sendYt('unMute')
-      sendYt('playVideo')
-    } else {
-      sendYt('pauseVideo')
-    }
-  }, [media?.location, media?.type, mode, slot.active, slot.videoPaused, slot.volume])
-
-  useEffect(() => {
-    if (
-      mode !== 'output' ||
-      media?.type !== 'video' ||
-      !media.location.startsWith('youtube:') ||
-      !slot.videoSeek
-    ) {
-      return
-    }
-    if (slot.videoSeek.seq === lastAppliedSeekSeqRef.current) return
-    lastAppliedSeekSeqRef.current = slot.videoSeek.seq
-    const win = ytIframeRef.current?.contentWindow
-    if (!win) return
-    win.postMessage(
-      JSON.stringify({ event: 'command', func: 'seekTo', args: [slot.videoSeek.time, true] }),
-      '*',
-    )
-  }, [media?.location, media?.type, mode, slot.videoSeek])
 
   const videoDuration =
     media && videoDurationState?.location === media.location ? videoDurationState.duration : null
