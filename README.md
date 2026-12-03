@@ -88,13 +88,13 @@ Pilih panduan sesuai sistem operasi laptop yang akan digunakan:
 
 ### 🪟 Windows (10 / 11 — 64-bit)
 
-Hasil build tersedia di folder `release/`:
+Unduh installer dari halaman [GitHub Releases](https://github.com/HumaCode/mimbar-app/releases) (atau hasil build di folder `release/`):
 
-1. **Cara 1 — Installer (`MIMBAR Setup 1.2.0.exe`)** _(Disarankan)_
-   - Klik dua kali **`MIMBAR Setup 1.2.0.exe`**.
+1. **Cara 1 — Installer (`MIMBAR.Setup.1.2.6.exe`)** _(Disarankan)_
+   - Klik dua kali **`MIMBAR.Setup.1.2.6.exe`**.
    - Ikuti wizard instalasi (bisa memilih folder tujuan dan membuat shortcut di Desktop / Start Menu).
-2. **Cara 2 — Portable (`MIMBAR 1.2.0.exe`)**
-   - Salin file **`MIMBAR 1.2.0.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
+2. **Cara 2 — Portable (`MIMBAR.1.2.6.exe`)**
+   - Salin file **`MIMBAR.1.2.6.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
 
 > [!NOTE]
 > Jika muncul peringatan **Windows SmartScreen** (_"Windows protected your PC"_) saat pertama kali membuka aplikasi, klik **More info** lalu pilih **Run anyway**.
@@ -103,30 +103,44 @@ Hasil build tersedia di folder `release/`:
 
 ### 🐧 Linux (Ubuntu, Debian, Mint, Fedora, Arch, dll.)
 
-Setelah dibuild di lingkungan Linux (`pnpm package:linux`), tersedia dua pilihan paket di folder `release/`:
+Unduh paket Linux langsung dari [GitHub Releases](https://github.com/HumaCode/mimbar-app/releases) (atau hasil build di `release/`):
 
-1. **Cara 1 — AppImage (Semua Distro, Tanpa Install)** _(Disarankan)_
+1. **Cara 1 — Paket `.deb` (Ubuntu / Debian / Linux Mint)** _(Disarankan)_
+
+   Unduh cepat dengan `aria2c` (multi-koneksi) lalu pasang dengan `dpkg`:
 
    ```bash
-   chmod +x MIMBAR-1.2.0.AppImage
-   ./MIMBAR-1.2.0.AppImage
+   sudo apt install aria2 -y
+   aria2c -x 8 -s 8 https://github.com/HumaCode/mimbar-app/releases/download/v1.2.6/mimbar_1.2.6_amd64.deb
+   sudo dpkg -i mimbar_1.2.6_amd64.deb
+   ```
+
+   > Atau jika mengunduh dengan `wget` / melanjutkan unduhan yang terputus:
+   >
+   > ```bash
+   > wget -c https://github.com/HumaCode/mimbar-app/releases/download/v1.2.6/mimbar_1.2.6_amd64.deb
+   > sudo apt install ./mimbar_1.2.6_amd64.deb
+   > ```
+
+   Setelah terpasang, buka **MIMBAR** dari menu aplikasi atau jalankan `mimbar` di terminal.
+
+2. **Cara 2 — AppImage (Semua Distro, Tanpa Install)**
+
+   ```bash
+   aria2c -x 8 -s 8 https://github.com/HumaCode/mimbar-app/releases/download/v1.2.6/MIMBAR-1.2.6.AppImage
+   chmod +x MIMBAR-1.2.6.AppImage
+   ./MIMBAR-1.2.6.AppImage
    ```
 
    > Jika distro Anda (misalnya Ubuntu 22.04/24.04) belum menyertakan FUSE untuk AppImage, pasang `libfuse2` atau jalankan dengan `--appimage-extract-and-run`:
    >
    > ```bash
-   > ./MIMBAR-1.2.0.AppImage --appimage-extract-and-run
+   > ./MIMBAR-1.2.6.AppImage --appimage-extract-and-run
    > ```
-
-2. **Cara 2 — Paket `.deb` (Ubuntu / Debian / Linux Mint)**
-   ```bash
-   sudo apt install ./mimbar_1.2.0_amd64.deb
-   ```
-   Setelah terpasang, buka **MIMBAR** dari menu aplikasi atau jalankan `mimbar` di terminal.
 
 > [!TIP]
 > **Tips Presentasi dengan Proyektor (HDMI):**
-> Gunakan mode layar **Extend** (di Windows tekan `Win + P` → pilih **Extend**), **jangan Duplicate**, agar Papan Kontrol Operator tetap di laptop dan proyektor hanya menayangkan materi output secara fullscreen.
+> Gunakan mode layar **Extend** (di Windows tekan `Win + P` → pilih **Extend**; di Linux tekan `Super + P` atau masuk ke **Displays** → **Join Displays**), **jangan Duplicate/Mirror**, agar Papan Kontrol Operator tetap di laptop dan proyektor hanya menayangkan materi output secara fullscreen.
 
 ---
 
@@ -169,7 +183,7 @@ pnpm build         # Build produksi main, preload, dan renderer
 
 | Target OS   | Perintah             | Output di `release/`                         | Jalankan di        |
 | ----------- | -------------------- | -------------------------------------------- | ------------------ |
-| **Windows** | `pnpm package:win`   | `MIMBAR Setup 1.2.0.exe`, `MIMBAR 1.2.0.exe` | Windows            |
+| **Windows** | `pnpm package:win`   | `MIMBAR Setup 1.2.6.exe`, `MIMBAR 1.2.6.exe` | Windows            |
 | **Linux**   | `pnpm package:linux` | `*.AppImage`, `*.deb`                        | Linux / WSL Ubuntu |
 
 ---
