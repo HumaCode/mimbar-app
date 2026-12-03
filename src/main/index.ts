@@ -4,6 +4,7 @@ import { IPC_CHANNELS } from '@shared/ipc-contract'
 import { registerMediaProtocolHandler, registerMediaScheme } from './infrastructure/media-protocol'
 import { PresetFileStore } from './infrastructure/preset-file-store'
 import { RemoteControlServer } from './infrastructure/remote-server'
+import { startRendererServer, type InternalRendererServer } from './infrastructure/renderer-server'
 import { registerDialogHandlers } from './ipc/dialog-handlers'
 import { registerDisplayHandlers } from './ipc/display-handlers'
 import { registerPresetHandlers } from './ipc/preset-handlers'
@@ -15,6 +16,7 @@ import { OutputWindowManager } from './windows/output-window'
 registerMediaScheme()
 
 let mainWindow: BrowserWindow | null = null
+let rendererServer: InternalRendererServer | null = null
 const outputWindowManager = new OutputWindowManager()
 const remoteServer = new RemoteControlServer()
 
@@ -54,7 +56,11 @@ function configureYouTubeEmbedHeaders(): void {
   )
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  if (!process.env['ELECTRON_RENDERER_URL']) {
+    rendererServer = await startRendererServer(join(__dirname, '../renderer'))
+    process.env['MIMBAR_INTERNAL_RENDERER_URL'] = rendererServer.url
+  }
   configureYouTubeEmbedHeaders()
   registerMediaProtocolHandler()
   registerIpcHandlers()
@@ -73,6 +79,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', () => {
   void remoteServer.stop()
+  void rendererServer?.close()
 })
 
 app.on('window-all-closed', () => {

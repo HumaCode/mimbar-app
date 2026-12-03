@@ -79,8 +79,11 @@ export class OutputWindowManager {
 
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-    if (process.env['ELECTRON_RENDERER_URL']) {
-      const url = new URL(process.env['ELECTRON_RENDERER_URL'])
+    const rendererUrl =
+      process.env['ELECTRON_RENDERER_URL'] || process.env['MIMBAR_INTERNAL_RENDERER_URL']
+
+    if (rendererUrl) {
+      const url = new URL(rendererUrl)
       url.searchParams.set('mode', 'output')
       void win.loadURL(url.toString())
     } else {

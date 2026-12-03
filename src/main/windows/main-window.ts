@@ -37,17 +37,19 @@ export function createMainWindow(): BrowserWindow {
     return { action: 'deny' }
   })
 
+  const rendererUrl =
+    process.env['ELECTRON_RENDERER_URL'] || process.env['MIMBAR_INTERNAL_RENDERER_URL']
+
   mainWindow.webContents.on('will-navigate', (event, navigationUrl) => {
-    const devServerUrl = process.env['ELECTRON_RENDERER_URL']
-    const isAllowedDev = devServerUrl ? navigationUrl.startsWith(devServerUrl) : false
+    const isAllowedRenderer = rendererUrl ? navigationUrl.startsWith(rendererUrl) : false
     const isLocalFile = navigationUrl.startsWith('file://')
-    if (!isAllowedDev && !isLocalFile) {
+    if (!isAllowedRenderer && !isLocalFile) {
       event.preventDefault()
     }
   })
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
-    void mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  if (rendererUrl) {
+    void mainWindow.loadURL(rendererUrl)
   } else {
     void mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
