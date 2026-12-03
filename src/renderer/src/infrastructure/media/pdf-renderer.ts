@@ -5,7 +5,7 @@ import type { SlotFitMode, SlotRotation } from '../../domain/entities/slot'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
 
-const MAX_RENDER_CACHE_ENTRIES = 12
+const MAX_RENDER_CACHE_ENTRIES = 36
 
 export interface PdfRenderRequest {
   location: string
@@ -28,7 +28,7 @@ interface CachedPageFrame {
 export class PdfRenderer {
   private readonly documentCache = new Map<string, Promise<PDFDocumentProxy>>()
   private readonly frameCache = new Map<string, CachedPageFrame>()
-  private readonly inflightPrefetch = new Set<string>()
+  private readonly inflightPrefetch = new Map<string, Promise<CachedPageFrame | null>>()
   private readonly activeTasks = new WeakMap<HTMLCanvasElement, RenderTask>()
   private readonly latestRequestToken = new WeakMap<HTMLCanvasElement, number>()
   private requestCounter = 0
@@ -100,9 +100,12 @@ export class PdfRenderer {
       previousTask.cancel()
     }
 
-    const frame = await this.renderToOffscreen(doc, safePage, request, (task) => {
-      this.activeTasks.set(canvas, task)
-    })
+    const inflight = this.inflightPrefetch.get(cacheKey)
+    const frame = inflight
+      ? await inflight
+      : await this.renderToOffscreen(doc, safePage, request, (task) => {
+          this.activeTasks.set(canvas, task)
+        })
 
     if (this.latestRequestToken.get(canvas) !== token || !frame) {
       return { totalPages }
@@ -132,7 +135,9 @@ export class PdfRenderer {
     currentPage: number,
     request: PdfRenderRequest,
   ): void {
-    const candidates = [currentPage + 1, currentPage - 1].filter((p) => p >= 1 && p <= doc.numPages)
+    const candidates = [currentPage + 1, currentPage + 2, currentPage + 3, currentPage - 1].filter(
+      (p) => p >= 1 && p <= doc.numPages,
+    )
 
     for (const targetPage of candidates) {
       const key = buildCacheKey({
@@ -145,20 +150,20 @@ export class PdfRenderer {
         fitMode: request.fitMode ?? 'page',
       })
       if (this.frameCache.has(key) || this.inflightPrefetch.has(key)) continue
-      this.inflightPrefetch.add(key)
 
-      void this.renderToOffscreen(doc, targetPage, request)
+      const promise = this.renderToOffscreen(doc, targetPage, request)
         .then((frame) => {
           if (frame) {
             this.storeInCache(key, frame)
           }
+          return frame
         })
-        .catch(() => {
-          // Abaikan kegagalan prefetch latar belakang
-        })
+        .catch(() => null)
         .finally(() => {
           this.inflightPrefetch.delete(key)
         })
+
+      this.inflightPrefetch.set(key, promise)
     }
   }
 
@@ -177,7 +182,8 @@ export class PdfRenderer {
     const scaleY = maxHeight > 0 ? maxHeight / baseViewport.height : 1
     const baseFitScale = fitMode === 'width' ? scaleX : Math.min(scaleX, scaleY)
     const finalScale = Math.max(0.1, baseFitScale * zoom)
-    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+    const rawDpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+    const dpr = maxWidth <= 640 ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2)
 
     const cssViewport = pdfPage.getViewport({ scale: finalScale, rotation: totalRotation })
     const renderViewport = pdfPage.getViewport({ scale: finalScale * dpr, rotation: totalRotation })

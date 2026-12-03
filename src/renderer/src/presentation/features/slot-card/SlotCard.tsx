@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { SlotDto } from '../../../application/dto/stage.dto'
+import { OperatorPreviewModal } from '../../components/OperatorPreviewModal'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
 import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
 import { useStageStore } from '../../store/stage.store'
@@ -16,6 +17,8 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   const [draftName, setDraftName] = useState(slot.name)
   const [linkFormOpen, setLinkFormOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
+  const [linkError, setLinkError] = useState<string | null>(null)
+  const [operatorPreviewOpen, setOperatorPreviewOpen] = useState(false)
 
   const selectSlot = useStageStore((state) => state.selectSlot)
   const setSpotlightSlot = useStageStore((state) => state.setSpotlightSlot)
@@ -34,10 +37,13 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
     event.preventDefault()
     const trimmed = linkUrl.trim()
     if (!trimmed || slotLinkTask) return
+    setLinkError(null)
     const ok = await assignMediaFromLink(slot.id, trimmed)
     if (ok) {
       setLinkUrl('')
       setLinkFormOpen(false)
+    } else {
+      setLinkError(useStageStore.getState().errorMessage ?? 'Gagal mengambil materi dari link.')
     }
   }
 
@@ -182,9 +188,20 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
 
       {slot.media ? (
         <>
-          {/* Pratinjau materi */}
-          <div className="mt-3 min-h-44 max-h-64 w-full flex-1 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
+          {/* Pratinjau materi + tombol fullscreen operator */}
+          <div className="group/preview relative mt-3 min-h-44 max-h-64 w-full flex-1 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
             <SlotMediaViewport slot={slot} mode="preview" />
+            <button
+              type="button"
+              title="Pratinjau fullscreen di layar operator (tidak mengubah proyektor)"
+              onClick={(event) => {
+                event.stopPropagation()
+                setOperatorPreviewOpen(true)
+              }}
+              className="absolute top-2 right-2 z-10 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/90 px-2.5 py-1 text-[11px] font-semibold text-[var(--mimbar-text)] opacity-85 shadow-xs backdrop-blur-xs transition-opacity hover:opacity-100 group-hover/preview:opacity-100"
+            >
+              ⛶ Perbesar
+            </button>
           </div>
 
           {/* Info file & toolbar kontrol viewer (zoom, putar, fit, halaman PDF, video) */}
@@ -248,43 +265,53 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
 
       {/* Form tempel link Google Drive / YouTube / TikTok / Instagram */}
       {linkFormOpen && (
-        <form
-          onSubmit={(event) => void handleSubmitLink(event)}
-          onClick={(event) => event.stopPropagation()}
-          className="mt-3 flex items-center gap-1.5 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-1.5"
-        >
-          <input
-            type="url"
-            value={linkUrl}
-            onChange={(event) => setLinkUrl(event.target.value)}
-            placeholder="Link Drive / YouTube / TikTok / IG..."
-            autoFocus
-            className="min-w-0 flex-1 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-2.5 py-1.5 text-xs text-[var(--mimbar-text)] outline-none focus:border-[var(--mimbar-accent)]"
-          />
-          <button
-            type="submit"
-            disabled={!linkUrl.trim() || Boolean(slotLinkTask)}
-            className="shrink-0 rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45"
+        <div onClick={(event) => event.stopPropagation()} className="mt-3 space-y-1.5">
+          <form
+            onSubmit={(event) => void handleSubmitLink(event)}
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] p-1.5"
           >
-            {slotLinkTask
-              ? slotLinkTask.stage === 'preparing'
-                ? 'Menyiapkan...'
-                : `${slotLinkTask.percent}%`
-              : 'Ambil'}
-          </button>
-          <button
-            type="button"
-            title="Tutup"
-            aria-label="Batal tambah link"
-            onClick={() => {
-              setLinkFormOpen(false)
-              setLinkUrl('')
-            }}
-            className="shrink-0 rounded-lg border border-[var(--mimbar-border)] px-2 py-1.5 text-xs font-medium text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-surface)]"
-          >
-            ✕
-          </button>
-        </form>
+            <input
+              type="url"
+              value={linkUrl}
+              onChange={(event) => {
+                setLinkUrl(event.target.value)
+                if (linkError) setLinkError(null)
+              }}
+              placeholder="Link Drive / YouTube / TikTok / IG..."
+              autoFocus
+              className="min-w-0 flex-1 rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-2.5 py-1.5 text-xs text-[var(--mimbar-text)] outline-none focus:border-[var(--mimbar-accent)]"
+            />
+            <button
+              type="submit"
+              disabled={!linkUrl.trim() || Boolean(slotLinkTask)}
+              className="shrink-0 rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45"
+            >
+              {slotLinkTask
+                ? slotLinkTask.stage === 'preparing'
+                  ? 'Menyiapkan...'
+                  : `${slotLinkTask.percent}%`
+                : 'Ambil'}
+            </button>
+            <button
+              type="button"
+              title="Tutup"
+              aria-label="Batal tambah link"
+              onClick={() => {
+                setLinkFormOpen(false)
+                setLinkUrl('')
+                setLinkError(null)
+              }}
+              className="shrink-0 rounded-lg border border-[var(--mimbar-border)] px-2 py-1.5 text-xs font-medium text-[var(--mimbar-text-muted)] hover:bg-[var(--mimbar-surface)]"
+            >
+              ✕
+            </button>
+          </form>
+          {linkError && (
+            <p className="rounded-lg bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700">
+              {linkError}
+            </p>
+          )}
+        </div>
       )}
 
       {/* Tombol pilih/ganti file, ambil dari link & hapus */}
@@ -335,6 +362,13 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
           </button>
         )}
       </div>
+      {operatorPreviewOpen && slot.media && (
+        <OperatorPreviewModal
+          key={`${slot.id}-${slot.media.location}`}
+          slot={slot}
+          onClose={() => setOperatorPreviewOpen(false)}
+        />
+      )}
     </article>
   )
 }

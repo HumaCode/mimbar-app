@@ -28,7 +28,13 @@ export interface ResolvedMediaLinkResult {
   videoId?: string
 }
 
-export function detectLinkSource(rawUrl: string): { kind: LinkSourceKind; id?: string } | null {
+export interface DetectedLinkSource {
+  kind: LinkSourceKind
+  id?: string
+  googleDocsKind?: 'presentation' | 'document' | 'spreadsheets'
+}
+
+export function detectLinkSource(rawUrl: string): DetectedLinkSource | null {
   const ytId = extractYouTubeVideoId(rawUrl)
   if (ytId) {
     return { kind: 'youtube', id: ytId }
@@ -38,11 +44,24 @@ export function detectLinkSource(rawUrl: string): { kind: LinkSourceKind; id?: s
     const parsed = new URL(rawUrl.trim())
     const host = parsed.hostname.replace(/^www\./, '').replace(/^m\./, '')
 
-    if (host === 'drive.google.com') {
+    if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') {
       const fileMatch = /\/file\/d\/([a-zA-Z0-9_-]+)/.exec(parsed.pathname)
       const id = fileMatch?.[1] ?? parsed.searchParams.get('id') ?? undefined
       if (id) {
         return { kind: 'gdrive', id }
+      }
+    }
+
+    if (host === 'docs.google.com') {
+      const docsMatch = /\/(presentation|document|spreadsheets)\/d\/([a-zA-Z0-9_-]+)/.exec(
+        parsed.pathname,
+      )
+      if (docsMatch?.[1] && docsMatch?.[2]) {
+        return {
+          kind: 'gdrive',
+          id: docsMatch[2],
+          googleDocsKind: docsMatch[1] as 'presentation' | 'document' | 'spreadsheets',
+        }
       }
     }
 
@@ -74,14 +93,22 @@ export async function resolveOrDownloadMediaLink(params: {
     )
   }
 
-  if (detected.kind === 'youtube') {
-    const info = await fetchYouTubeTrackInfo(params.url)
+  if (detected.kind === 'youtube' && detected.id) {
+    let title = `YouTube (${detected.id})`
+    try {
+      const info = await fetchYouTubeTrackInfo(params.url)
+      if (info.title) {
+        title = info.title
+      }
+    } catch {
+      // Gunakan judul fallback jika metadata oEmbed gagal diambil
+    }
     return {
-      fileName: info.title,
-      location: `youtube:${info.videoId}`,
+      fileName: title,
+      location: `youtube:${detected.id}`,
       mediaType: 'video',
       isStreamingYouTube: true,
-      videoId: info.videoId,
+      videoId: detected.id,
     }
   }
 
@@ -89,6 +116,7 @@ export async function resolveOrDownloadMediaLink(params: {
     return downloadGoogleDriveFile({
       slotId: params.slotId,
       fileId: detected.id,
+      googleDocsKind: detected.googleDocsKind,
       downloadsDir: params.downloadsDir,
       onProgress: params.onProgress,
     })
@@ -181,8 +209,11 @@ async function downloadSocialVideo(params: {
           '--merge-output-format',
           'mp4',
           '--no-playlist',
+          '--no-warnings',
           '--newline',
           '--no-part',
+          '--user-agent',
+          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           '-o',
           outputTemplate,
           url,
@@ -191,8 +222,11 @@ async function downloadSocialVideo(params: {
           '-f',
           'best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]/18/best',
           '--no-playlist',
+          '--no-warnings',
           '--newline',
           '--no-part',
+          '--user-agent',
+          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           ...(sourceLabel === 'YouTube'
             ? ['--extractor-args', 'youtube:player_client=android,web']
             : []),
@@ -243,13 +277,19 @@ async function downloadSocialVideo(params: {
   }
 }
 
+const LINK_FETCH_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+}
+
 async function downloadGoogleDriveFile(params: {
   slotId: string
   fileId: string
+  googleDocsKind?: 'presentation' | 'document' | 'spreadsheets'
   downloadsDir: string
   onProgress: (progress: MediaLinkProgress) => void
 }): Promise<ResolvedMediaLinkResult> {
-  const { slotId, fileId, downloadsDir, onProgress } = params
+  const { slotId, fileId, googleDocsKind, downloadsDir, onProgress } = params
   await mkdir(downloadsDir, { recursive: true })
 
   const existing = await findDownloadedByTag(downloadsDir, `gdrive-${fileId}`)
@@ -266,8 +306,10 @@ async function downloadGoogleDriveFile(params: {
 
   onProgress({ slotId, stage: 'preparing', percent: 0 })
 
-  const initialUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`
-  let response = await fetch(initialUrl, { redirect: 'follow' })
+  const initialUrl = googleDocsKind
+    ? `https://docs.google.com/${googleDocsKind}/d/${encodeURIComponent(fileId)}/export?format=pdf`
+    : `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`
+  let response = await fetch(initialUrl, { redirect: 'follow', headers: LINK_FETCH_HEADERS })
   if (!response.ok) {
     throw new Error(
       'Gagal mengakses file Google Drive. Pastikan akses file disetel ke "Siapa saja yang memiliki link".',
@@ -277,13 +319,17 @@ async function downloadGoogleDriveFile(params: {
   const initialType = response.headers.get('content-type') ?? ''
   if (initialType.includes('text/html')) {
     const html = await response.text()
-    const confirmUrl = extractGoogleDriveConfirmUrl(html, fileId)
+    const confirmUrl =
+      extractGoogleDriveConfirmUrl(html, fileId) ??
+      (googleDocsKind
+        ? null
+        : `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`)
     if (!confirmUrl) {
       throw new Error(
         'File Google Drive tidak dapat diunduh langsung. Pastikan file dibagikan publik (Anyone with the link).',
       )
     }
-    response = await fetch(confirmUrl, { redirect: 'follow' })
+    response = await fetch(confirmUrl, { redirect: 'follow', headers: LINK_FETCH_HEADERS })
     if (!response.ok || (response.headers.get('content-type') ?? '').includes('text/html')) {
       throw new Error('Gagal mengunduh file dari Google Drive. Periksa izin akses link.')
     }
