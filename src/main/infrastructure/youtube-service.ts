@@ -96,21 +96,25 @@ export async function resolveYtDlpExecutable(
   binDir: string,
   onProgress: (progress: YouTubeDownloadProgress) => void,
   videoId: string,
+  forceDownloadLatest = false,
 ): Promise<string> {
-  try {
-    await execFileAsync('yt-dlp', ['--version'], { windowsHide: true })
-    return 'yt-dlp'
-  } catch {
-    // Lanjut cek biner lokal di userData/bin
-  }
-
   const fileName = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp'
   const localPath = join(binDir, fileName)
-  try {
-    await access(localPath)
-    return localPath
-  } catch {
-    // Unduh yt-dlp resmi secara streaming (non-blocking)
+
+  if (!forceDownloadLatest) {
+    try {
+      await access(localPath)
+      return localPath
+    } catch {
+      // Lanjut cek yt-dlp sistem jika biner lokal belum ada
+    }
+
+    try {
+      await execFileAsync('yt-dlp', ['--version'], { windowsHide: true })
+      return 'yt-dlp'
+    } catch {
+      // Unduh yt-dlp resmi jika belum tersedia
+    }
   }
 
   onProgress({ videoId, percent: 0, stage: 'preparing' })
@@ -241,54 +245,72 @@ async function runYouTubeDownload(params: {
     }
   }
 
-  const ytDlpPath = await resolveYtDlpExecutable(binDir, onProgress, videoId)
+  let ytDlpPath = await resolveYtDlpExecutable(binDir, onProgress, videoId)
   const safeBase = sanitizeFileName(title)
   const outputTemplate = join(downloadsDir, `${safeBase} [${videoId}].%(ext)s`)
   const watchUrl = `https://www.youtube.com/watch?v=${videoId}`
 
   onProgress({ videoId, percent: 1, stage: 'downloading' })
 
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn(
-      ytDlpPath,
-      [
-        '-f',
-        'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio',
-        '--no-playlist',
-        '--newline',
-        '--no-part',
-        '-o',
-        outputTemplate,
-        watchUrl,
-      ],
-      { windowsHide: true },
-    )
+  const runSpawn = (executablePath: string) =>
+    new Promise<void>((resolve, reject) => {
+      const child = spawn(
+        executablePath,
+        [
+          '-f',
+          'bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best[acodec!=none]/18/best',
+          '--extractor-args',
+          'youtube:player_client=android,web',
+          '--user-agent',
+          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          '--no-playlist',
+          '--no-warnings',
+          '--newline',
+          '--no-part',
+          '-o',
+          outputTemplate,
+          watchUrl,
+        ],
+        { windowsHide: true },
+      )
 
-    let stderrText = ''
-    child.stdout.on('data', (chunk: Buffer) => {
-      const text = chunk.toString('utf-8')
-      const match = /\[download\]\s+(\d+(?:\.\d+)?)%/.exec(text)
-      if (match) {
-        const pct = Math.min(99, Math.max(1, Math.round(Number.parseFloat(match[1]))))
-        onProgress({ videoId, percent: pct, stage: 'downloading' })
-      }
+      let stderrText = ''
+      child.stdout.on('data', (chunk: Buffer) => {
+        const text = chunk.toString('utf-8')
+        const match = /\[download\]\s+(\d+(?:\.\d+)?)%/.exec(text)
+        if (match) {
+          const pct = Math.min(99, Math.max(1, Math.round(Number.parseFloat(match[1]))))
+          onProgress({ videoId, percent: pct, stage: 'downloading' })
+        }
+      })
+
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderrText += chunk.toString('utf-8')
+      })
+
+      child.on('error', (error) => reject(error))
+      child.on('close', (code) => {
+        if (code === 0) {
+          resolve()
+        } else {
+          reject(
+            new Error(stderrText.trim().split('\n').pop() || 'Gagal mengunduh audio dari YouTube.'),
+          )
+        }
+      })
     })
 
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderrText += chunk.toString('utf-8')
-    })
-
-    child.on('error', (error) => reject(error))
-    child.on('close', (code) => {
-      if (code === 0) {
-        resolve()
-      } else {
-        reject(
-          new Error(stderrText.trim().split('\n').pop() || 'Gagal mengunduh audio dari YouTube.'),
-        )
-      }
-    })
-  })
+  try {
+    await runSpawn(ytDlpPath)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (ytDlpPath === 'yt-dlp' || message.includes('Requested format is not available')) {
+      ytDlpPath = await resolveYtDlpExecutable(binDir, onProgress, videoId, true)
+      await runSpawn(ytDlpPath)
+    } else {
+      throw error
+    }
+  }
 
   const updatedEntries = await readdir(downloadsDir, { withFileTypes: true })
   const downloaded = updatedEntries.find(

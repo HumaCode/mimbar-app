@@ -166,11 +166,12 @@ export class YouTubeAudioPlayer {
           hostEl.id = 'mimbar-yt-audio-host'
           hostEl.setAttribute('aria-hidden', 'true')
           hostEl.style.position = 'fixed'
-          hostEl.style.left = '-9999px'
-          hostEl.style.top = '-9999px'
-          hostEl.style.width = '1px'
-          hostEl.style.height = '1px'
-          hostEl.style.opacity = '0'
+          hostEl.style.right = '0'
+          hostEl.style.bottom = '0'
+          hostEl.style.width = '240px'
+          hostEl.style.height = '135px'
+          hostEl.style.opacity = '0.001'
+          hostEl.style.zIndex = '-1'
           hostEl.style.pointerEvents = 'none'
           document.body.appendChild(hostEl)
         }
@@ -180,8 +181,8 @@ export class YouTubeAudioPlayer {
         hostEl.appendChild(inner)
 
         this.player = new window.YT.Player(inner, {
-          width: '1',
-          height: '1',
+          width: '240',
+          height: '135',
           videoId: this.pendingVideoId ?? undefined,
           playerVars: {
             autoplay: this.pendingAutoPlay ? 1 : 0,
