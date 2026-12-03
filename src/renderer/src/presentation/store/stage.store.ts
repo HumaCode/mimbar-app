@@ -846,7 +846,17 @@ export function createStageStore(customContainer?: AppContainer) {
     },
 
     setTargetDisplayId: (displayId) => {
+      const wasOpen = get().stage.outputOpen
       set({ targetDisplayId: displayId })
+      if (wasOpen) {
+        if (displayId === null) {
+          void get()
+            .closeOutput()
+            .then(() => get().openOutput())
+        } else {
+          void get().openOutput()
+        }
+      }
     },
 
     handleDisplaysChanged: async (displays, autoOpenOnNewExternal = false) => {

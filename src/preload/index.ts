@@ -28,6 +28,7 @@ const mimbarApi: MimbarApi = {
   },
   openExternalOutput: (displayId) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_OPEN, displayId),
   closeExternalOutput: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_CLOSE),
+  getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET_STATE),
   syncOutputState: (state) => ipcRenderer.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, state),
   onOutputStateUpdate: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, state: unknown) => callback(state)

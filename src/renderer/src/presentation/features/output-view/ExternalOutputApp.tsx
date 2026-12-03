@@ -7,13 +7,24 @@ import { useSingleLayerTransition } from '../../hooks/use-single-layer-transitio
 export function ExternalOutputApp() {
   const [dto, setDto] = useState<StageDto | null>(null)
   const activeSlots = dto ? dto.slots.filter((slot) => slot.active) : []
-  const activeLayerKey = activeSlots[0]?.id ?? '__empty__'
+  const singleActiveSlot =
+    activeSlots.find((slot) => slot.id === dto?.selectedSlotId && Boolean(slot.media)) ??
+    activeSlots.find((slot) => Boolean(slot.media)) ??
+    activeSlots[0]
+  const activeLayerKey = singleActiveSlot?.id ?? '__empty__'
   const outgoingLayerKey = useSingleLayerTransition(activeLayerKey)
 
   useEffect(() => {
     if (!window.mimbarApi) return
+    let cancelled = false
     const unsubscribe = window.mimbarApi.onOutputStateUpdate((nextState) => {
       setDto(nextState as StageDto)
+    })
+
+    void window.mimbarApi.getOutputState().then((initialState) => {
+      if (!cancelled && initialState) {
+        setDto((prev) => prev ?? (initialState as StageDto))
+      }
     })
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -24,6 +35,7 @@ export function ExternalOutputApp() {
     window.addEventListener('keydown', handleKeyDown)
 
     return () => {
+      cancelled = true
       unsubscribe()
       window.removeEventListener('keydown', handleKeyDown)
     }
@@ -57,7 +69,9 @@ export function ExternalOutputApp() {
                 <img
                   src={dto.desktopBackgroundUrl}
                   alt="Latar belakang desktop"
-                  className="h-full w-full object-cover"
+                  decoding="async"
+                  style={{ imageRendering: 'auto' }}
+                  className="h-full w-full select-none object-cover"
                 />
               </div>
             ) : (

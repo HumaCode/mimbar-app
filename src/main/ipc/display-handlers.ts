@@ -47,6 +47,8 @@ export function registerDisplayHandlers(deps: {
     deps.outputWindowManager.close()
   })
 
+  ipcMain.handle(IPC_CHANNELS.OUTPUT_GET_STATE, () => deps.outputWindowManager.getLastState())
+
   ipcMain.on(IPC_CHANNELS.OUTPUT_SYNC_STATE, (_event, state: unknown) => {
     deps.outputWindowManager.syncState(state)
     deps.remoteServer.broadcastState(state)

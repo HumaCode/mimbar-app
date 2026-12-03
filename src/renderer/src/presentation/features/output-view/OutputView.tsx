@@ -17,7 +17,11 @@ export function OutputView() {
   const videoMetrics = useStageStore((state) => state.videoMetrics)
 
   const activeSlots = dto.slots.filter((slot) => slot.active)
-  const activeLayerKey = activeSlots[0]?.id ?? '__empty__'
+  const singleActiveSlot =
+    activeSlots.find((slot) => slot.id === dto.selectedSlotId && Boolean(slot.media)) ??
+    activeSlots.find((slot) => Boolean(slot.media)) ??
+    activeSlots[0]
+  const activeLayerKey = singleActiveSlot?.id ?? '__empty__'
   const outgoingLayerKey = useSingleLayerTransition(activeLayerKey)
 
   if (!dto.outputOpen || targetDisplayId !== null) {
@@ -54,7 +58,9 @@ export function OutputView() {
                 <img
                   src={dto.desktopBackgroundUrl}
                   alt="Latar belakang desktop"
-                  className="h-full w-full object-cover"
+                  decoding="async"
+                  style={{ imageRendering: 'auto' }}
+                  className="h-full w-full select-none object-cover"
                 />
               </div>
             ) : (

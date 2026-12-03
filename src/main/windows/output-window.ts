@@ -26,6 +26,9 @@ export class OutputWindowManager {
       this.outputWindow.setBounds(targetDisplay.bounds)
       this.outputWindow.setFullScreen(true)
       this.outputWindow.focus()
+      if (this.lastState !== null) {
+        this.outputWindow.webContents.send(IPC_CHANNELS.OUTPUT_SYNC_STATE, this.lastState)
+      }
       return
     }
 
@@ -85,6 +88,10 @@ export class OutputWindowManager {
       this.outputWindow.close()
     }
     this.outputWindow = null
+  }
+
+  getLastState(): unknown {
+    return this.lastState
   }
 
   syncState(state: unknown): void {

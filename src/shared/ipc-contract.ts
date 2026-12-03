@@ -114,6 +114,7 @@ export const IPC_CHANNELS = {
   OUTPUT_OPEN: 'output:open',
   OUTPUT_CLOSE: 'output:close',
   OUTPUT_CLOSED_BY_USER: 'output:closed-by-user',
+  OUTPUT_GET_STATE: 'output:get-state',
   OUTPUT_SYNC_STATE: 'output:sync-state',
   OUTPUT_DISPATCH_ACTION: 'output:dispatch-action',
   REMOTE_START: 'remote:start',
@@ -145,6 +146,7 @@ export interface MimbarApi {
   onDisplaysChanged: (callback: (displays: DisplayInfo[]) => void) => () => void
   openExternalOutput: (displayId: number) => Promise<void>
   closeExternalOutput: () => Promise<void>
+  getOutputState: () => Promise<unknown | null>
   syncOutputState: (state: unknown) => void
   onOutputStateUpdate: (callback: (state: unknown) => void) => () => void
   dispatchRemoteAction: (action: RemoteCommand) => void

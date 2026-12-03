@@ -215,7 +215,9 @@ export function SlotMediaViewport({
         <img
           src={desktopBackgroundUrl}
           alt="Latar belakang desktop"
-          className="h-full w-full object-cover"
+          decoding="async"
+          style={{ imageRendering: 'auto' }}
+          className="h-full w-full select-none object-cover"
         />
       )
     }
