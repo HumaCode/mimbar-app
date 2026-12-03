@@ -365,11 +365,17 @@ export function SlotMediaViewport({
     const ytId = media.location.slice('youtube:'.length)
     if (mode === 'preview') {
       return (
-        <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black/5">
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black">
           <img
-            src={`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`}
+            src={`https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`}
             alt={slot.name}
-            className="max-h-full max-w-full object-contain"
+            onError={(event) => {
+              const img = event.currentTarget
+              if (!img.src.endsWith('/hqdefault.jpg')) {
+                img.src = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`
+              }
+            }}
+            className="h-full w-full object-cover"
           />
           <span className="pointer-events-none absolute right-2 bottom-2 rounded-md bg-[var(--mimbar-text)]/80 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white">
             YOUTUBE
