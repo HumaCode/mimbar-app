@@ -140,8 +140,7 @@ export function SlotMediaViewport({
           }
         }
       })
-      .catch((error) => {
-        console.error('[MIMBAR] Gagal memuat PDF:', error)
+      .catch(() => {
         if (!cancelled) {
           setMediaErrorState({
             location: media.location,
