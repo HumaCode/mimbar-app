@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { readFile, stat } from 'node:fs/promises'
+import { homedir } from 'node:os'
 import { extname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { app } from 'electron'
 
@@ -71,7 +73,78 @@ async function tryReadWallpaperFile(filePath: string): Promise<string | null> {
   }
 }
 
+function normalizeWallpaperFilePath(rawValue: string): string | null {
+  const cleaned = rawValue.trim().replace(/^['"]|['"]$/g, '')
+  if (!cleaned) return null
+  if (cleaned.startsWith('file://')) {
+    try {
+      return fileURLToPath(cleaned)
+    } catch {
+      return null
+    }
+  }
+  return cleaned
+}
+
+async function tryExecFile(cmd: string, args: string[]): Promise<string | null> {
+  try {
+    const { stdout } = await execFileAsync(cmd, args, { windowsHide: true, timeout: 3000 })
+    return stdout.trim() || null
+  } catch {
+    return null
+  }
+}
+
+async function readLinuxWallpaperPath(): Promise<string | null> {
+  const gsettingsQueries: Array<[string, string]> = [
+    ['org.gnome.desktop.background', 'picture-uri-dark'],
+    ['org.gnome.desktop.background', 'picture-uri'],
+    ['org.cinnamon.desktop.background', 'picture-uri'],
+    ['org.mate.background', 'picture-filename'],
+  ]
+
+  for (const [schema, key] of gsettingsQueries) {
+    const raw = await tryExecFile('gsettings', ['get', schema, key])
+    if (!raw || raw === "''" || raw === '""') continue
+    const normalized = normalizeWallpaperFilePath(raw)
+    if (normalized) {
+      const loaded = await tryReadWallpaperFile(normalized)
+      if (loaded) return normalized
+    }
+  }
+
+  const xfconfOut = await tryExecFile('xfconf-query', ['-c', 'xfce4-desktop', '-l', '-v'])
+  if (xfconfOut) {
+    for (const line of xfconfOut.split('\n')) {
+      if (!line.includes('last-image')) continue
+      const match = /\s+(\/.+)$/.exec(line)
+      const candidate = match?.[1] ? normalizeWallpaperFilePath(match[1]) : null
+      if (candidate) return candidate
+    }
+  }
+
+  try {
+    const kdeConfig = await readFile(
+      join(homedir(), '.config', 'plasma-org.kde.plasma.desktop-appletsrc'),
+      'utf-8',
+    )
+    const kdeMatch = /^Image=(.+)$/m.exec(kdeConfig)
+    if (kdeMatch?.[1]) {
+      return normalizeWallpaperFilePath(kdeMatch[1])
+    }
+  } catch {
+    // Abaikan jika bukan KDE Plasma
+  }
+
+  return null
+}
+
 export async function getDesktopWallpaperDataUrl(): Promise<string | null> {
+  if (process.platform === 'linux') {
+    const linuxPath = await readLinuxWallpaperPath()
+    return linuxPath ? tryReadWallpaperFile(linuxPath) : null
+  }
+
   if (process.platform !== 'win32') {
     return null
   }

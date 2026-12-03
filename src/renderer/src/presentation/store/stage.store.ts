@@ -125,9 +125,10 @@ export interface StageStoreState {
   setTargetDisplayId: (displayId: number | null) => void
   refreshDisplays: () => Promise<void>
   handleDisplaysChanged: (displays: DisplayInfo[], autoOpenOnNewExternal?: boolean) => Promise<void>
-  refreshDesktopWallpaper: () => Promise<void>
+  refreshDesktopWallpaper: (clearCustom?: boolean) => Promise<boolean>
   pickCustomBackground: () => Promise<void>
   resetCustomBackground: () => void
+  clearOutputBackground: () => void
   refreshAudioDevices: () => Promise<void>
   startRemoteServer: (port?: number) => Promise<void>
   stopRemoteServer: () => Promise<void>
@@ -906,11 +907,21 @@ export function createStageStore(customContainer?: AppContainer) {
       await get().handleDisplaysChanged(displays, false)
     },
 
-    refreshDesktopWallpaper: async () => {
-      if (typeof window === 'undefined' || !window.mimbarApi) return
+    refreshDesktopWallpaper: async (clearCustom = false) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) return false
       const wallpaperUrl = await window.mimbarApi.getDesktopWallpaper()
-      set({ desktopWallpaperUrl: wallpaperUrl })
+      if (clearCustom) {
+        try {
+          window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
+        } catch {
+          // Abaikan
+        }
+        set({ customBackgroundUrl: null, desktopWallpaperUrl: wallpaperUrl })
+      } else {
+        set({ desktopWallpaperUrl: wallpaperUrl })
+      }
       commit(set, get().stage)
+      return Boolean(wallpaperUrl)
     },
 
     pickCustomBackground: async () => {
@@ -939,6 +950,16 @@ export function createStageStore(customContainer?: AppContainer) {
         // Abaikan
       }
       set({ customBackgroundUrl: null })
+      commit(set, get().stage)
+    },
+
+    clearOutputBackground: () => {
+      try {
+        window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
+      } catch {
+        // Abaikan
+      }
+      set({ customBackgroundUrl: null, desktopWallpaperUrl: null })
       commit(set, get().stage)
     },
 

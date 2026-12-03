@@ -6,6 +6,8 @@ export function SettingsView() {
   const [displayStatusNote, setDisplayStatusNote] = useState<string | null>(null)
   const [refreshingAudio, setRefreshingAudio] = useState(false)
   const [audioStatusNote, setAudioStatusNote] = useState<string | null>(null)
+  const [refreshingWallpaper, setRefreshingWallpaper] = useState(false)
+  const [wallpaperStatusNote, setWallpaperStatusNote] = useState<string | null>(null)
 
   const dto = useStageStore((state) => state.dto)
   const displays = useStageStore((state) => state.displays)
@@ -19,7 +21,7 @@ export function SettingsView() {
   const refreshDisplays = useStageStore((state) => state.refreshDisplays)
   const refreshDesktopWallpaper = useStageStore((state) => state.refreshDesktopWallpaper)
   const pickCustomBackground = useStageStore((state) => state.pickCustomBackground)
-  const resetCustomBackground = useStageStore((state) => state.resetCustomBackground)
+  const clearOutputBackground = useStageStore((state) => state.clearOutputBackground)
   const refreshAudioDevices = useStageStore((state) => state.refreshAudioDevices)
   const setSlotAudioDevice = useStageStore((state) => state.setSlotAudioDevice)
   const setChannelAudioDevice = useStageStore((state) => state.setChannelAudioDevice)
@@ -96,39 +98,60 @@ export function SettingsView() {
             <div>
               <h3 className="text-sm font-semibold">Latar Belakang Output (Saat Slot Kosong)</h3>
               <p className="mt-1 text-xs text-[var(--mimbar-text-muted)]">
-                Otomatis menampilkan wallpaper desktop Windows saat slot yang tayang belum diisi
-                materi.
+                Otomatis menampilkan wallpaper desktop saat slot yang tayang belum diisi materi.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => void pickCustomBackground()}
+                onClick={() => {
+                  setWallpaperStatusNote(null)
+                  void pickCustomBackground()
+                }}
                 className="cursor-pointer rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:opacity-90 active:scale-95"
               >
                 Pilih gambar latar
               </button>
-              {customBackgroundUrl ? (
-                <button
-                  type="button"
-                  onClick={resetCustomBackground}
-                  className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95"
-                >
-                  Pakai wallpaper desktop
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!isElectron}
-                  onClick={() => void refreshDesktopWallpaper()}
-                  className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Muat ulang wallpaper
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={!isElectron || refreshingWallpaper}
+                onClick={() => {
+                  setRefreshingWallpaper(true)
+                  setWallpaperStatusNote(null)
+                  void refreshDesktopWallpaper(true)
+                    .then((found) => {
+                      setWallpaperStatusNote(
+                        found
+                          ? 'Wallpaper desktop berhasil dimuat ulang.'
+                          : 'Wallpaper desktop tidak terdeteksi di sistem.',
+                      )
+                    })
+                    .finally(() => {
+                      setRefreshingWallpaper(false)
+                    })
+                }}
+                className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-3 py-1.5 text-xs font-medium transition-transform hover:bg-[var(--mimbar-border)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {refreshingWallpaper ? 'Memuat...' : 'Muat ulang wallpaper'}
+              </button>
+              <button
+                type="button"
+                disabled={!dto.desktopBackgroundUrl && !customBackgroundUrl}
+                onClick={() => {
+                  clearOutputBackground()
+                  setWallpaperStatusNote('Latar belakang output direset ke tampilan default.')
+                }}
+                className="cursor-pointer rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] px-3 py-1.5 text-xs font-medium text-[var(--mimbar-text-muted)] transition-transform hover:bg-[var(--mimbar-border)] hover:text-[var(--mimbar-text)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                Reset
+              </button>
             </div>
           </div>
+
+          {wallpaperStatusNote && (
+            <p className="mt-2.5 text-xs text-[var(--mimbar-text-muted)]">{wallpaperStatusNote}</p>
+          )}
 
           <div className="mt-4 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
             {dto.desktopBackgroundUrl ? (
