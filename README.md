@@ -90,11 +90,11 @@ Pilih panduan sesuai sistem operasi laptop yang akan digunakan:
 
 Unduh installer dari halaman [GitHub Releases](https://github.com/HumaCode/mimbar-app/releases) (atau hasil build di folder `release/`):
 
-1. **Cara 1 — Installer (`MIMBAR.Setup.1.2.6.exe`)** _(Disarankan)_
-   - Klik dua kali **`MIMBAR.Setup.1.2.6.exe`**.
+1. **Cara 1 — Installer (`MIMBAR.Setup.1.2.7.exe`)** _(Disarankan)_
+   - Klik dua kali **`MIMBAR.Setup.1.2.7.exe`**.
    - Ikuti wizard instalasi (bisa memilih folder tujuan dan membuat shortcut di Desktop / Start Menu).
-2. **Cara 2 — Portable (`MIMBAR.1.2.6.exe`)**
-   - Salin file **`MIMBAR.1.2.6.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
+2. **Cara 2 — Portable (`MIMBAR.1.2.7.exe`)**
+   - Salin file **`MIMBAR.1.2.7.exe`** ke folder mana saja atau flashdisk, lalu klik dua kali untuk langsung menjalankan tanpa instalasi.
 
 > [!NOTE]
 > Jika muncul peringatan **Windows SmartScreen** (_"Windows protected your PC"_) saat pertama kali membuka aplikasi, klik **More info** lalu pilih **Run anyway**.
@@ -111,15 +111,15 @@ Unduh paket Linux langsung dari [GitHub Releases](https://github.com/HumaCode/mi
 
    ```bash
    sudo apt install aria2 -y
-   aria2c -x 8 -s 8 https://github.com/HumaCode/mimbar-app/releases/download/v1.2.6/mimbar_1.2.6_amd64.deb
-   sudo dpkg -i mimbar_1.2.6_amd64.deb
+   aria2c -x 8 -s 8 https://github.com/HumaCode/mimbar-app/releases/download/v1.2.7/mimbar_1.2.7_amd64.deb
+   sudo dpkg -i mimbar_1.2.7_amd64.deb
    ```
 
    > Atau jika mengunduh dengan `wget` / melanjutkan unduhan yang terputus:
    >
    > ```bash
-   > wget -c https://github.com/HumaCode/mimbar-app/releases/download/v1.2.6/mimbar_1.2.6_amd64.deb
-   > sudo apt install ./mimbar_1.2.6_amd64.deb
+   > wget -c https://github.com/HumaCode/mimbar-app/releases/download/v1.2.7/mimbar_1.2.7_amd64.deb
+   > sudo apt install ./mimbar_1.2.7_amd64.deb
    > ```
 
    Setelah terpasang, buka **MIMBAR** dari menu aplikasi atau jalankan `mimbar` di terminal.
@@ -127,15 +127,15 @@ Unduh paket Linux langsung dari [GitHub Releases](https://github.com/HumaCode/mi
 2. **Cara 2 — AppImage (Semua Distro, Tanpa Install)**
 
    ```bash
-   aria2c -x 8 -s 8 https://github.com/HumaCode/mimbar-app/releases/download/v1.2.6/MIMBAR-1.2.6.AppImage
-   chmod +x MIMBAR-1.2.6.AppImage
-   ./MIMBAR-1.2.6.AppImage
+   aria2c -x 8 -s 8 https://github.com/HumaCode/mimbar-app/releases/download/v1.2.7/MIMBAR-1.2.7.AppImage
+   chmod +x MIMBAR-1.2.7.AppImage
+   ./MIMBAR-1.2.7.AppImage
    ```
 
    > Jika distro Anda (misalnya Ubuntu 22.04/24.04) belum menyertakan FUSE untuk AppImage, pasang `libfuse2` atau jalankan dengan `--appimage-extract-and-run`:
    >
    > ```bash
-   > ./MIMBAR-1.2.6.AppImage --appimage-extract-and-run
+   > ./MIMBAR-1.2.7.AppImage --appimage-extract-and-run
    > ```
 
 > [!TIP]
@@ -183,7 +183,7 @@ pnpm build         # Build produksi main, preload, dan renderer
 
 | Target OS   | Perintah             | Output di `release/`                         | Jalankan di        |
 | ----------- | -------------------- | -------------------------------------------- | ------------------ |
-| **Windows** | `pnpm package:win`   | `MIMBAR Setup 1.2.6.exe`, `MIMBAR 1.2.6.exe` | Windows            |
+| **Windows** | `pnpm package:win`   | `MIMBAR Setup 1.2.7.exe`, `MIMBAR 1.2.7.exe` | Windows            |
 | **Linux**   | `pnpm package:linux` | `*.AppImage`, `*.deb`                        | Linux / WSL Ubuntu |
 
 ---
