@@ -242,15 +242,27 @@ export function SlotViewerToolbar({
 
         {/* Navigasi halaman PDF */}
         {isPdf && (
-          <div className="ml-auto flex items-center gap-1 border-l border-[var(--mimbar-border)] pl-1.5">
+          <div className="ml-auto flex items-center gap-1 rounded-lg bg-[var(--mimbar-card)]/75 px-1 py-0.5">
             <button
               type="button"
+              title="Halaman sebelumnya (←)"
               aria-label="Halaman PDF sebelumnya"
               disabled={slot.page <= 1}
               onClick={() => handleStepPage(-1)}
-              className="rounded px-1.5 py-0.5 font-medium hover:bg-[var(--mimbar-card)] disabled:opacity-35"
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] text-[var(--mimbar-text)] shadow-2xs transition-all hover:border-[var(--mimbar-accent)]/50 hover:bg-[var(--mimbar-accent-soft)] hover:text-[var(--mimbar-accent)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--mimbar-border)] disabled:hover:bg-[var(--mimbar-card)] disabled:hover:text-[var(--mimbar-text)]"
             >
-              ‹
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-3.5 w-3.5"
+                aria-hidden="true"
+              >
+                <path d="M12.5 15L7.5 10L12.5 5" />
+              </svg>
             </button>
             {!onCommand ? (
               <input
@@ -265,22 +277,34 @@ export function SlotViewerToolbar({
                     changePdfPage(slot.id, val)
                   }
                 }}
-                className="w-10 rounded border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-1 py-0.5 text-center text-[11px] tabular-nums outline-none focus:border-[var(--mimbar-accent)]"
+                className="h-6 w-10 rounded-md border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-1 text-center text-[11px] font-semibold tabular-nums outline-none focus:border-[var(--mimbar-accent)]"
               />
             ) : (
-              <span className="px-1 text-[11px] font-medium tabular-nums">{slot.page}</span>
+              <span className="px-1.5 text-[11px] font-semibold tabular-nums">{slot.page}</span>
             )}
-            <span className="text-[11px] text-[var(--mimbar-text-muted)] tabular-nums">
+            <span className="px-0.5 text-[11px] font-medium text-[var(--mimbar-text-muted)] tabular-nums">
               {totalPages ? `/ ${totalPages}` : ''}
             </span>
             <button
               type="button"
+              title="Halaman berikutnya (→)"
               aria-label="Halaman PDF berikutnya"
               disabled={totalPages !== undefined && slot.page >= totalPages}
               onClick={() => handleStepPage(1)}
-              className="rounded px-1.5 py-0.5 font-medium hover:bg-[var(--mimbar-card)] disabled:opacity-35"
+              className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] text-[var(--mimbar-text)] shadow-2xs transition-all hover:border-[var(--mimbar-accent)]/50 hover:bg-[var(--mimbar-accent-soft)] hover:text-[var(--mimbar-accent)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-[var(--mimbar-border)] disabled:hover:bg-[var(--mimbar-card)] disabled:hover:text-[var(--mimbar-text)]"
             >
-              ›
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-3.5 w-3.5"
+                aria-hidden="true"
+              >
+                <path d="M7.5 15L12.5 10L7.5 5" />
+              </svg>
             </button>
           </div>
         )}
