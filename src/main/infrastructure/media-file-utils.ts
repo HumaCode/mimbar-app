@@ -1,5 +1,52 @@
-import { open, readdir } from 'node:fs/promises'
+import { randomBytes } from 'node:crypto'
+import { mkdir, open, readdir, rename, rm, stat } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+
+/** File sisa yt-dlp yang belum jadi: .part, .ytdl, atau potongan format sebelum merge (.f137.mp4). */
+function isIncompleteDownloadName(name: string): boolean {
+  return /\.(part|ytdl|temp)$/i.test(name) || /\.f\d+\.[a-z0-9]+$/i.test(name)
+}
+
+/**
+ * Menjalankan unduhan di folder sementara, lalu memindahkan file jadi ke `downloadsDir`.
+ * File setengah jadi tidak pernah muncul di `downloadsDir`, dan folder sementara selalu dibersihkan,
+ * sehingga unduhan yang terputus tidak akan dipakai ulang sebagai cache.
+ */
+export async function downloadViaTempDir(params: {
+  downloadsDir: string
+  tag: string
+  run: (tempDir: string, resetTempDir: () => Promise<void>) => Promise<void>
+}): Promise<{ name: string; fullPath: string }> {
+  const { downloadsDir, tag, run } = params
+  const tempDir = join(downloadsDir, `.tmp-${Date.now()}-${randomBytes(4).toString('hex')}`)
+  const resetTempDir = async () => {
+    await rm(tempDir, { recursive: true, force: true })
+    await mkdir(tempDir, { recursive: true })
+  }
+  await resetTempDir()
+  try {
+    await run(tempDir, resetTempDir)
+    const entries = await readdir(tempDir, { withFileTypes: true })
+    const done = entries.find(
+      (entry) =>
+        entry.isFile() && entry.name.includes(`[${tag}]`) && !isIncompleteDownloadName(entry.name),
+    )
+    if (!done) {
+      throw new Error('File hasil unduhan tidak ditemukan.')
+    }
+    const finalPath = join(downloadsDir, done.name)
+    try {
+      await rename(join(tempDir, done.name), finalPath)
+    } catch (error) {
+      // File yang sama mungkin sudah dipindahkan oleh unduhan paralel (dan sedang diputar).
+      const existing = await stat(finalPath).catch(() => null)
+      if (!existing?.isFile()) throw error
+    }
+    return { name: done.name, fullPath: finalPath }
+  } finally {
+    await rm(tempDir, { recursive: true, force: true }).catch(() => undefined)
+  }
+}
 
 export function parseDispositionFilename(header: string): string | null {
   const utf8Match = /filename\*=UTF-8''([^;\n]+)/i.exec(header)
@@ -24,7 +71,7 @@ export async function findDownloadedByTag(
       entry.isFile() &&
       entry.name.includes(`[${tag}]`) &&
       !entry.name.startsWith('.tmp-') &&
-      !entry.name.endsWith('.part'),
+      !isIncompleteDownloadName(entry.name),
   )
   return match ? { name: match.name, fullPath: join(dir, match.name) } : null
 }

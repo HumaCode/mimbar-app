@@ -1,10 +1,11 @@
 import { execFile, spawn } from 'node:child_process'
 import { createWriteStream } from 'node:fs'
-import { access, chmod, mkdir, readdir, rename } from 'node:fs/promises'
-import { join } from 'node:path'
+import { access, chmod, mkdir, rename, rm } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
+import { downloadViaTempDir, findDownloadedByTag } from './media-file-utils'
 import { mediaPathRegistry } from './media-protocol'
 
 const execFileAsync = promisify(execFile)
@@ -91,6 +92,42 @@ export async function fetchYouTubeTrackInfo(
 }
 
 const inflightDownloads = new Map<string, Promise<YouTubeDownloadResult>>()
+const inflightBinaries = new Map<string, Promise<void>>()
+
+/**
+ * Mengunduh biner ke `localPath` dengan aman saat dipanggil paralel: satu unduhan per path,
+ * file sementara unik, dan sisa file dibersihkan bila gagal.
+ */
+function downloadBinaryOnce(
+  localPath: string,
+  downloadUrl: string,
+  failMessage: string,
+): Promise<void> {
+  const existing = inflightBinaries.get(localPath)
+  if (existing) return existing
+  const task = (async () => {
+    await mkdir(dirname(localPath), { recursive: true })
+    const tempPath = `${localPath}.${process.pid}-${Date.now()}.tmp`
+    try {
+      const response = await fetch(downloadUrl)
+      if (!response.ok || !response.body) {
+        throw new Error(failMessage)
+      }
+      await pipeline(
+        Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
+        createWriteStream(tempPath),
+      )
+      if (process.platform !== 'win32') {
+        await chmod(tempPath, 0o755)
+      }
+      await rename(tempPath, localPath)
+    } finally {
+      await rm(tempPath, { force: true }).catch(() => undefined)
+    }
+  })().finally(() => inflightBinaries.delete(localPath))
+  inflightBinaries.set(localPath, task)
+  return task
+}
 
 export async function resolveYtDlpExecutable(
   binDir: string,
@@ -118,29 +155,15 @@ export async function resolveYtDlpExecutable(
   }
 
   onProgress({ videoId, percent: 0, stage: 'preparing' })
-  await mkdir(binDir, { recursive: true })
-  const tempPath = `${localPath}.tmp`
   const downloadUrl =
     process.platform === 'win32'
       ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
       : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp'
-
-  const response = await fetch(downloadUrl)
-  if (!response.ok || !response.body) {
-    throw new Error(
-      'Gagal mengunduh komponen pengunduh audio YouTube (yt-dlp). Periksa koneksi internet.',
-    )
-  }
-
-  await pipeline(
-    Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
-    createWriteStream(tempPath),
+  await downloadBinaryOnce(
+    localPath,
+    downloadUrl,
+    'Gagal mengunduh komponen pengunduh audio YouTube (yt-dlp). Periksa koneksi internet.',
   )
-  await rename(tempPath, localPath)
-  if (process.platform !== 'win32') {
-    await chmod(localPath, 0o755)
-  }
-
   return localPath
 }
 
@@ -166,26 +189,13 @@ export async function resolveFfmpegExecutable(
   }
 
   onProgress({ videoId, percent: 0, stage: 'preparing' })
-  await mkdir(binDir, { recursive: true })
-  const tempPath = `${localPath}.tmp`
   const downloadUrl =
     process.platform === 'win32'
       ? 'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-win32-x64'
       : 'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-linux-x64'
 
   try {
-    const response = await fetch(downloadUrl)
-    if (!response.ok || !response.body) {
-      return null
-    }
-    await pipeline(
-      Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
-      createWriteStream(tempPath),
-    )
-    await rename(tempPath, localPath)
-    if (process.platform !== 'win32') {
-      await chmod(localPath, 0o755)
-    }
+    await downloadBinaryOnce(localPath, downloadUrl, 'Gagal mengunduh ffmpeg.')
     return localPath
   } catch {
     return null
@@ -231,28 +241,22 @@ async function runYouTubeDownload(params: {
   await mkdir(downloadsDir, { recursive: true })
 
   // Jika file offline untuk videoId ini sudah ada, langsung pakai
-  const existingEntries = await readdir(downloadsDir, { withFileTypes: true })
-  const existingFile = existingEntries.find(
-    (entry) =>
-      entry.isFile() && entry.name.includes(`[${videoId}]`) && !entry.name.endsWith('.part'),
-  )
+  const existingFile = await findDownloadedByTag(downloadsDir, videoId)
   if (existingFile) {
-    const fullPath = join(downloadsDir, existingFile.name)
     return {
       videoId,
       fileName: existingFile.name,
-      location: mediaPathRegistry.authorize(fullPath),
+      location: mediaPathRegistry.authorize(existingFile.fullPath),
     }
   }
 
   let ytDlpPath = await resolveYtDlpExecutable(binDir, onProgress, videoId)
   const safeBase = sanitizeFileName(title)
-  const outputTemplate = join(downloadsDir, `${safeBase} [${videoId}].%(ext)s`)
   const watchUrl = `https://www.youtube.com/watch?v=${videoId}`
 
   onProgress({ videoId, percent: 1, stage: 'downloading' })
 
-  const runSpawn = (executablePath: string) =>
+  const runSpawn = (executablePath: string, outputTemplate: string) =>
     new Promise<void>((resolve, reject) => {
       const child = spawn(
         executablePath,
@@ -269,6 +273,7 @@ async function runYouTubeDownload(params: {
           '--no-part',
           '-o',
           outputTemplate,
+          '--',
           watchUrl,
         ],
         { windowsHide: true },
@@ -300,30 +305,30 @@ async function runYouTubeDownload(params: {
       })
     })
 
-  try {
-    await runSpawn(ytDlpPath)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error)
-    if (ytDlpPath === 'yt-dlp' || message.includes('Requested format is not available')) {
-      ytDlpPath = await resolveYtDlpExecutable(binDir, onProgress, videoId, true)
-      await runSpawn(ytDlpPath)
-    } else {
-      throw error
-    }
-  }
+  const downloaded = await downloadViaTempDir({
+    downloadsDir,
+    tag: videoId,
+    run: async (tempDir, resetTempDir) => {
+      const outputTemplate = join(tempDir, `${safeBase} [${videoId}].%(ext)s`)
+      try {
+        await runSpawn(ytDlpPath, outputTemplate)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        if (ytDlpPath === 'yt-dlp' || message.includes('Requested format is not available')) {
+          ytDlpPath = await resolveYtDlpExecutable(binDir, onProgress, videoId, true)
+          // Buang sisa percobaan pertama agar yt-dlp tidak menganggapnya "sudah diunduh".
+          await resetTempDir()
+          await runSpawn(ytDlpPath, outputTemplate)
+        } else {
+          throw error
+        }
+      }
+    },
+  })
 
-  const updatedEntries = await readdir(downloadsDir, { withFileTypes: true })
-  const downloaded = updatedEntries.find(
-    (entry) => entry.isFile() && entry.name.includes(`[${videoId}]`),
-  )
-  if (!downloaded) {
-    throw new Error('File hasil unduhan tidak ditemukan.')
-  }
-
-  const fullPath = join(downloadsDir, downloaded.name)
   return {
     videoId,
     fileName: downloaded.name,
-    location: mediaPathRegistry.authorize(fullPath),
+    location: mediaPathRegistry.authorize(downloaded.fullPath),
   }
 }

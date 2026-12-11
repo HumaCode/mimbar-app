@@ -227,8 +227,17 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
         }))
       })
 
+      // Media slot saat unduhan dimulai; dipakai untuk mendeteksi perubahan oleh operator.
+      const findSlot = () => get().stage.slots.find((slot) => slot.id.value === slotId)
+      const startLocation = findSlot()?.media?.location ?? null
+
       try {
         const resolved = await window.mimbarApi.resolveMediaLink({ slotId, url })
+        const current = findSlot()
+        if (!current || (current.media?.location ?? null) !== startLocation) {
+          // Slot dihapus atau materinya diganti selama unduhan: jangan timpa pilihan operator.
+          return false
+        }
         const id = SlotId.create(slotId)
         const media = MediaSource.create({
           type: resolved.mediaType,
@@ -285,8 +294,8 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
           title,
         })
         const id = SlotId.create(slotId)
-        const currentSlot = get().stage.getSlot(id)
-        if (currentSlot.media?.location !== `youtube:${videoId}`) {
+        const currentSlot = get().stage.slots.find((slot) => slot.id.value === slotId)
+        if (currentSlot?.media?.location !== `youtube:${videoId}`) {
           return
         }
         const media = MediaSource.create({

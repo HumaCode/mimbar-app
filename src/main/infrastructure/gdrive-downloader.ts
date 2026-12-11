@@ -1,5 +1,5 @@
 import { createWriteStream } from 'node:fs'
-import { mkdir, rename } from 'node:fs/promises'
+import { mkdir, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -117,13 +117,19 @@ export async function downloadGoogleDriveFile(params: {
     }
   })
 
-  await pipeline(nodeStream, createWriteStream(tempPath))
-
-  const detectedExt = await inferExtension(tempPath, rawName, contentType)
-  const baseTitle = sanitizeMediaName(rawName.replace(/\.[^.]+$/, ''))
-  const finalName = `${baseTitle} [gdrive-${fileId}]${detectedExt}`
-  const finalPath = join(downloadsDir, finalName)
-  await rename(tempPath, finalPath)
+  let finalName: string
+  let finalPath: string
+  try {
+    await pipeline(nodeStream, createWriteStream(tempPath))
+    const detectedExt = await inferExtension(tempPath, rawName, contentType)
+    const baseTitle = sanitizeMediaName(rawName.replace(/\.[^.]+$/, ''))
+    finalName = `${baseTitle} [gdrive-${fileId}]${detectedExt}`
+    finalPath = join(downloadsDir, finalName)
+    await rename(tempPath, finalPath)
+  } catch (error) {
+    await rm(tempPath, { force: true }).catch(() => undefined)
+    throw error
+  }
 
   const mediaType = await inferMediaType(finalPath, finalName, contentType)
   if (!mediaType) {

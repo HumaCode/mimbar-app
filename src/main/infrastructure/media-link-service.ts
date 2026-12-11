@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { downloadGoogleDriveFile } from './gdrive-downloader'
-import { findDownloadedByTag, sanitizeMediaName } from './media-file-utils'
+import { downloadViaTempDir, findDownloadedByTag, sanitizeMediaName } from './media-file-utils'
 import { mediaPathRegistry } from './media-protocol'
 import {
   extractYouTubeVideoId,
@@ -29,6 +29,8 @@ export interface ResolvedMediaLinkResult {
 
 export interface DetectedLinkSource {
   kind: LinkSourceKind
+  /** URL yang sudah dinormalisasi (selalu diawali http/https). */
+  url: string
   id?: string
   googleDocsKind?: 'presentation' | 'document' | 'spreadsheets'
 }
@@ -40,7 +42,7 @@ export function detectLinkSource(rawUrl: string): DetectedLinkSource | null {
 
   const ytId = extractYouTubeVideoId(normalizedUrl)
   if (ytId) {
-    return { kind: 'youtube', id: ytId }
+    return { kind: 'youtube', id: ytId, url: normalizedUrl }
   }
 
   try {
@@ -50,8 +52,8 @@ export function detectLinkSource(rawUrl: string): DetectedLinkSource | null {
     if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') {
       const fileMatch = /\/file\/d\/([a-zA-Z0-9_-]+)/.exec(parsed.pathname)
       const id = fileMatch?.[1] ?? parsed.searchParams.get('id') ?? undefined
-      if (id) {
-        return { kind: 'gdrive', id }
+      if (id && /^[a-zA-Z0-9_-]+$/.test(id)) {
+        return { kind: 'gdrive', id, url: normalizedUrl }
       }
     }
 
@@ -63,17 +65,18 @@ export function detectLinkSource(rawUrl: string): DetectedLinkSource | null {
         return {
           kind: 'gdrive',
           id: docsMatch[2],
+          url: normalizedUrl,
           googleDocsKind: docsMatch[1] as 'presentation' | 'document' | 'spreadsheets',
         }
       }
     }
 
     if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) {
-      return { kind: 'tiktok' }
+      return { kind: 'tiktok', url: parsed.toString() }
     }
 
     if (host === 'instagram.com' || host.endsWith('.instagram.com')) {
-      return { kind: 'instagram' }
+      return { kind: 'instagram', url: parsed.toString() }
     }
   } catch {
     return null
@@ -128,7 +131,7 @@ export async function resolveOrDownloadMediaLink(params: {
 
   return downloadSocialVideo({
     slotId: params.slotId,
-    url: params.url.trim(),
+    url: detected.url,
     sourceLabel: detected.kind === 'tiktok' ? 'TikTok' : 'Instagram',
     downloadsDir: params.downloadsDir,
     binDir: params.binDir,
@@ -199,84 +202,88 @@ async function downloadSocialVideo(params: {
 
   const uniqueTag = fixedTag ?? `${sourceLabel.toLowerCase()}-${Date.now()}`
   const safeBase = preferredTitle ? sanitizeMediaName(preferredTitle) : sourceLabel
-  const outputTemplate = join(downloadsDir, `${safeBase} [${uniqueTag}].%(ext)s`)
 
   onProgress({ slotId, stage: 'downloading', percent: 1 })
 
-  await new Promise<void>((resolve, reject) => {
-    const args = ffmpegPath
-      ? [
-          '--ffmpeg-location',
-          ffmpegPath,
-          '-f',
-          'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
-          '--merge-output-format',
-          'mp4',
-          '--no-playlist',
-          '--no-warnings',
-          '--newline',
-          '--no-part',
-          '--user-agent',
-          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          '-o',
-          outputTemplate,
-          url,
-        ]
-      : [
-          '-f',
-          'best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]/18/best',
-          '--no-playlist',
-          '--no-warnings',
-          '--newline',
-          '--no-part',
-          '--user-agent',
-          'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-          ...(sourceLabel === 'YouTube'
-            ? ['--extractor-args', 'youtube:player_client=android,web']
-            : []),
-          '-o',
-          outputTemplate,
-          url,
-        ]
-    const child = spawn(ytDlpPath, args, { windowsHide: true })
-
-    let stderrText = ''
-    child.stdout.on('data', (chunk: Buffer) => {
-      const text = chunk.toString('utf-8')
-      const match = /\[download\]\s+(\d+(?:\.\d+)?)%/.exec(text)
-      if (match) {
-        const pct = Math.min(99, Math.max(1, Math.round(Number.parseFloat(match[1]))))
-        onProgress({ slotId, stage: 'downloading', percent: pct })
-      }
-    })
-
-    child.stderr.on('data', (chunk: Buffer) => {
-      stderrText += chunk.toString('utf-8')
-    })
-
-    child.on('error', (error) => reject(error))
-    child.on('close', (code) => {
-      if (code === 0) {
-        resolve()
-      } else {
-        reject(
-          new Error(
-            stderrText.trim().split('\n').pop() ||
-              `Gagal mengunduh video dari ${sourceLabel}. Pastikan link bersifat publik.`,
-          ),
-        )
-      }
-    })
+  const downloaded = await downloadViaTempDir({
+    downloadsDir,
+    tag: uniqueTag,
+    run: (tempDir) => runYtDlpVideo(join(tempDir, `${safeBase} [${uniqueTag}].%(ext)s`)),
   })
-
-  const downloaded = await findDownloadedByTag(downloadsDir, uniqueTag)
-  if (!downloaded) {
-    throw new Error(`File video ${sourceLabel} tidak ditemukan setelah diunduh.`)
-  }
 
   return {
     fileName: downloaded.name,
     location: mediaPathRegistry.authorize(downloaded.fullPath),
     mediaType: 'video',
+  }
+
+  function runYtDlpVideo(outputTemplate: string): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      const args = ffmpegPath
+        ? [
+            '--ffmpeg-location',
+            ffmpegPath,
+            '-f',
+            'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
+            '--merge-output-format',
+            'mp4',
+            '--no-playlist',
+            '--no-warnings',
+            '--newline',
+            '--no-part',
+            '--user-agent',
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            '-o',
+            outputTemplate,
+            '--',
+            url,
+          ]
+        : [
+            '-f',
+            'best[ext=mp4][acodec!=none][vcodec!=none]/best[acodec!=none][vcodec!=none]/18/best',
+            '--no-playlist',
+            '--no-warnings',
+            '--newline',
+            '--no-part',
+            '--user-agent',
+            'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+            ...(sourceLabel === 'YouTube'
+              ? ['--extractor-args', 'youtube:player_client=android,web']
+              : []),
+            '-o',
+            outputTemplate,
+            '--',
+            url,
+          ]
+      const child = spawn(ytDlpPath, args, { windowsHide: true })
+
+      let stderrText = ''
+      child.stdout.on('data', (chunk: Buffer) => {
+        const text = chunk.toString('utf-8')
+        const match = /\[download\]\s+(\d+(?:\.\d+)?)%/.exec(text)
+        if (match) {
+          const pct = Math.min(99, Math.max(1, Math.round(Number.parseFloat(match[1]))))
+          onProgress({ slotId, stage: 'downloading', percent: pct })
+        }
+      })
+
+      child.stderr.on('data', (chunk: Buffer) => {
+        stderrText += chunk.toString('utf-8')
+      })
+
+      child.on('error', (error) => reject(error))
+      child.on('close', (code) => {
+        if (code === 0) {
+          resolve()
+        } else {
+          reject(
+            new Error(
+              stderrText.trim().split('\n').pop() ||
+                `Gagal mengunduh video dari ${sourceLabel}. Pastikan link bersifat publik.`,
+            ),
+          )
+        }
+      })
+    })
   }
 }
