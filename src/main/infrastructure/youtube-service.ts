@@ -1,7 +1,8 @@
 import { execFile, spawn } from 'node:child_process'
-import { createWriteStream } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { createReadStream, createWriteStream } from 'node:fs'
 import { access, chmod, mkdir, rename, rm } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { promisify } from 'node:util'
@@ -95,13 +96,50 @@ const inflightDownloads = new Map<string, Promise<YouTubeDownloadResult>>()
 const inflightBinaries = new Map<string, Promise<void>>()
 
 /**
- * Mengunduh biner ke `localPath` dengan aman saat dipanggil paralel: satu unduhan per path,
- * file sementara unik, dan sisa file dibersihkan bila gagal.
+ * ffmpeg dipatok ke rilis tertentu karena ffmpeg-static tidak menerbitkan file checksum;
+ * digest diambil dari metadata aset rilis GitHub `b6.1.1`.
  */
-function downloadBinaryOnce(
+const FFMPEG_RELEASE = 'b6.1.1'
+const FFMPEG_SHA256: Record<string, string> = {
+  'ffmpeg-win32-x64': '04e1307997530f9cf2fe35cba2ca7e8875ca91da02f89d6c7243df819c94ad00',
+  'ffmpeg-linux-x64': 'e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99',
+}
+
+export class BinaryChecksumError extends Error {
+  constructor(fileName: string) {
+    super(
+      `Verifikasi keamanan ${fileName} gagal (checksum tidak cocok). File dibuang; coba lagi nanti.`,
+    )
+    this.name = 'BinaryChecksumError'
+  }
+}
+
+export async function sha256File(filePath: string): Promise<string> {
+  const hash = createHash('sha256')
+  await pipeline(createReadStream(filePath), hash)
+  return hash.digest('hex')
+}
+
+/** Mengambil digest sebuah file dari isi `SHA2-256SUMS` (format: `<hex>  <nama>`). */
+export function parseSha256Sums(text: string, fileName: string): string | null {
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^([a-f0-9]{64})\s+\*?(.+)$/i.exec(line.trim())
+    if (match && match[2].trim() === fileName) return match[1].toLowerCase()
+  }
+  return null
+}
+
+/**
+ * Mengunduh biner ke `localPath` dengan aman saat dipanggil paralel: satu unduhan per path,
+ * file sementara unik, checksum SHA-256 diverifikasi sebelum dipasang, dan sisa file
+ * dibersihkan bila gagal.
+ */
+export function downloadBinaryOnce(
   localPath: string,
   downloadUrl: string,
   failMessage: string,
+  expectedSha256: () => Promise<string>,
+  fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   const existing = inflightBinaries.get(localPath)
   if (existing) return existing
@@ -109,7 +147,7 @@ function downloadBinaryOnce(
     await mkdir(dirname(localPath), { recursive: true })
     const tempPath = `${localPath}.${process.pid}-${Date.now()}.tmp`
     try {
-      const response = await fetch(downloadUrl)
+      const [expected, response] = await Promise.all([expectedSha256(), fetchImpl(downloadUrl)])
       if (!response.ok || !response.body) {
         throw new Error(failMessage)
       }
@@ -117,6 +155,9 @@ function downloadBinaryOnce(
         Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]),
         createWriteStream(tempPath),
       )
+      if ((await sha256File(tempPath)) !== expected.toLowerCase()) {
+        throw new BinaryChecksumError(basename(localPath))
+      }
       if (process.platform !== 'win32') {
         await chmod(tempPath, 0o755)
       }
@@ -127,6 +168,22 @@ function downloadBinaryOnce(
   })().finally(() => inflightBinaries.delete(localPath))
   inflightBinaries.set(localPath, task)
   return task
+}
+
+/** Digest resmi yt-dlp diambil dari `SHA2-256SUMS` pada rilis yang sama. */
+export function ytDlpChecksumLoader(
+  assetName: string,
+  fetchImpl: typeof fetch = fetch,
+): () => Promise<string> {
+  return async () => {
+    const response = await fetchImpl(
+      'https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS',
+    )
+    if (!response.ok) throw new Error('Gagal mengambil checksum yt-dlp. Periksa koneksi internet.')
+    const digest = parseSha256Sums(await response.text(), assetName)
+    if (!digest) throw new Error(`Checksum untuk ${assetName} tidak ditemukan.`)
+    return digest
+  }
 }
 
 export async function resolveYtDlpExecutable(
@@ -155,14 +212,12 @@ export async function resolveYtDlpExecutable(
   }
 
   onProgress({ videoId, percent: 0, stage: 'preparing' })
-  const downloadUrl =
-    process.platform === 'win32'
-      ? 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'
-      : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp'
+  const assetName = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp'
   await downloadBinaryOnce(
     localPath,
-    downloadUrl,
+    `https://github.com/yt-dlp/yt-dlp/releases/latest/download/${assetName}`,
     'Gagal mengunduh komponen pengunduh audio YouTube (yt-dlp). Periksa koneksi internet.',
+    ytDlpChecksumLoader(assetName),
   )
   return localPath
 }
@@ -189,13 +244,15 @@ export async function resolveFfmpegExecutable(
   }
 
   onProgress({ videoId, percent: 0, stage: 'preparing' })
-  const downloadUrl =
-    process.platform === 'win32'
-      ? 'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-win32-x64'
-      : 'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-linux-x64'
+  const assetName = process.platform === 'win32' ? 'ffmpeg-win32-x64' : 'ffmpeg-linux-x64'
+  const downloadUrl = `https://github.com/eugeneware/ffmpeg-static/releases/download/${FFMPEG_RELEASE}/${assetName}`
 
   try {
-    await downloadBinaryOnce(localPath, downloadUrl, 'Gagal mengunduh ffmpeg.')
+    await downloadBinaryOnce(localPath, downloadUrl, 'Gagal mengunduh ffmpeg.', async () => {
+      const digest = FFMPEG_SHA256[assetName]
+      if (!digest) throw new Error(`Checksum ffmpeg untuk ${assetName} belum tersedia.`)
+      return digest
+    })
     return localPath
   } catch {
     return null

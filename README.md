@@ -182,6 +182,7 @@ pnpm typecheck     # Pemeriksaan tipe TypeScript (tsc --noEmit)
 pnpm lint          # Pemeriksaan linter (oxlint)
 pnpm format:check  # Pemeriksaan format kode (Prettier)
 pnpm test          # Menjalankan unit test (Vitest)
+pnpm test:e2e      # Uji end-to-end aplikasi Electron asli (membuka jendela MIMBAR ±1 menit)
 pnpm build         # Build produksi main, preload, dan renderer
 ```
 

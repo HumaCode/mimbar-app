@@ -14,6 +14,11 @@ import { registerYouTubeHandlers } from './ipc/youtube-handlers'
 import { createMainWindow } from './windows/main-window'
 import { OutputWindowManager } from './windows/output-window'
 
+// Uji e2e memakai folder data terpisah agar preset & pengaturan operator tidak tersentuh.
+if (process.env.MIMBAR_USER_DATA_DIR) {
+  app.setPath('userData', process.env.MIMBAR_USER_DATA_DIR)
+}
+
 registerMediaScheme()
 
 let mainWindow: BrowserWindow | null = null

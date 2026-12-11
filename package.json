@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "electron-vite build && vitest run -c vitest.e2e.config.mts",
     "package:win": "pnpm build && electron-builder --win --publish never",
     "package:linux": "pnpm build && electron-builder --linux --publish never"
   },
