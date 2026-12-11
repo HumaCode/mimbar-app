@@ -6,6 +6,7 @@ import { ExternalOutputApp } from '../features/output-view/ExternalOutputApp'
 import { OutputView } from '../features/output-view/OutputView'
 import { PresetsView } from '../features/presets/PresetsView'
 import { SettingsView } from '../features/settings/SettingsView'
+import { SplashScreen } from '../features/splash/SplashScreen'
 import { StageBoard } from '../features/stage-board/StageBoard'
 import { useHotkeys } from '../hooks/use-hotkeys'
 import { useStageStore } from '../store/stage.store'
@@ -28,6 +29,7 @@ function ControlApp() {
   useHotkeys()
 
   const [activeTab, setActiveTab] = useState<NavTab>('panggung')
+  const [showSplash, setShowSplash] = useState(true)
   const dto = useStageStore((state) => state.dto)
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const errorMessage = useStageStore((state) => state.errorMessage)
@@ -73,6 +75,7 @@ function ControlApp() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[var(--mimbar-bg)] text-[var(--mimbar-text)]">
+      {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
       {/* Bilah samping tipis di kiri */}
       <aside
         aria-label="Navigasi utama"

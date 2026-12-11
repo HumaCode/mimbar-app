@@ -14,7 +14,8 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 680,
     icon: resolveAppIconPath(),
-    backgroundColor: '#F9F8F4',
+    // Sama dengan latar splash screen agar tidak ada kilatan warna saat jendela muncul.
+    backgroundColor: '#4C7C73',
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
