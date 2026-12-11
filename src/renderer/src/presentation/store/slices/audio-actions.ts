@@ -16,6 +16,7 @@ import type { StageStoreState, StoreRuntimeContext } from '../stage-store.types'
 type AudioActionKeys =
   | 'assignAudioTrack'
   | 'addAudioTracks'
+  | 'addDroppedAudioTracks'
   | 'addYouTubeAudioTrack'
   | 'downloadYouTubeTrack'
   | 'selectAudioTrack'
@@ -55,6 +56,41 @@ export function createAudioActions(
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatStoreError(error) })
+      }
+    },
+
+    addDroppedAudioTracks: async (files) => {
+      try {
+        const tracks: Array<{ fileName: string; location: string }> = []
+        for (const file of files) {
+          if (typeof window !== 'undefined' && window.mimbarApi) {
+            const picked = await window.mimbarApi.authorizeDroppedAudio(file)
+            if (picked) tracks.push(picked)
+          } else if (/\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name)) {
+            tracks.push({ fileName: file.name, location: URL.createObjectURL(file) })
+          }
+        }
+        const skipped = files.length - tracks.length
+        if (tracks.length > 0) {
+          const nextStage = await addAudioTracksUseCase(
+            get().stage,
+            { filePicker: container.filePicker, audioEngine: container.audioEngine },
+            tracks,
+          )
+          commit(set, nextStage)
+        }
+        if (skipped > 0) {
+          set({
+            errorMessage:
+              tracks.length > 0
+                ? `${skipped} file dilewati karena bukan audio (MP3, WAV, OGG, M4A, AAC, FLAC).`
+                : 'File tersebut bukan audio. Gunakan MP3, WAV, OGG, M4A, AAC, atau FLAC.',
+          })
+        }
+        return tracks.length
+      } catch (error) {
+        set({ errorMessage: formatStoreError(error) })
+        return 0
       }
     },
 

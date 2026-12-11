@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStageStore } from '../../store/stage.store'
 import { OutputBackdrop } from '../../components/OutputBackdrop'
+import { useFileDrop } from '../../hooks/use-file-drop'
 import { RemoteQrCode } from './RemoteQrCode'
 import { ShowFeaturesSettings } from './ShowFeaturesSettings'
 
@@ -14,6 +15,13 @@ export function SettingsView() {
   const [appVersion, setAppVersion] = useState<string | null>(null)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
   const [selectedQrUrl, setSelectedQrUrl] = useState<string | null>(null)
+  const setDroppedBackground = useStageStore((state) => state.setDroppedBackground)
+  const backgroundDrop = useFileDrop((files) => {
+    setWallpaperStatusNote(null)
+    void setDroppedBackground(files[0]).then((ok) => {
+      if (ok) setWallpaperStatusNote(`Latar output diganti ke "${files[0].name}".`)
+    })
+  })
 
   const dto = useStageStore((state) => state.dto)
   const displays = useStageStore((state) => state.displays)
@@ -174,7 +182,24 @@ export function SettingsView() {
             <p className="mt-2.5 text-xs text-[var(--mimbar-text-muted)]">{wallpaperStatusNote}</p>
           )}
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
+          <div
+            {...backgroundDrop.dropProps}
+            className={`relative mt-4 overflow-hidden rounded-xl border bg-[var(--mimbar-bg)] transition-colors ${
+              backgroundDrop.dragging
+                ? 'border-2 border-dashed border-[var(--mimbar-accent)]'
+                : 'border-[var(--mimbar-border)]'
+            }`}
+          >
+            {backgroundDrop.dragging && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-1 bg-[var(--mimbar-accent-soft)]/90 text-center">
+                <span className="text-sm font-semibold text-[var(--mimbar-text)]">
+                  Lepas untuk menjadikan latar output
+                </span>
+                <span className="text-[11px] text-[var(--mimbar-text-muted)]">
+                  Gambar atau video banner (MP4/WebM)
+                </span>
+              </div>
+            )}
             {dto.desktopBackgroundUrl ? (
               <OutputBackdrop
                 src={dto.desktopBackgroundUrl}
@@ -183,7 +208,7 @@ export function SettingsView() {
               />
             ) : (
               <div className="flex h-24 items-center justify-center text-xs text-[var(--mimbar-text-muted)]">
-                Wallpaper desktop tidak terdeteksi — pilih gambar atau video latar jika diperlukan.
+                Wallpaper desktop tidak terdeteksi — pilih atau seret gambar/video latar ke sini.
               </div>
             )}
           </div>

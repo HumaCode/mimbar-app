@@ -1,5 +1,5 @@
 import { AudioChannel } from '../../domain/entities/audio-channel'
-import type { Preset } from '../../domain/entities/preset'
+import type { Preset, PresetShowSettings } from '../../domain/entities/preset'
 import { Slot } from '../../domain/entities/slot'
 import { Stage } from '../../domain/entities/stage'
 import { MediaSource } from '../../domain/value-objects/media-source'
@@ -10,14 +10,17 @@ import type { PresetRepositoryPort } from '../ports/preset-repository.port'
 export interface LoadedPresetResult {
   stage: Stage
   missingFiles: string[]
+  show?: PresetShowSettings
 }
 
 export async function savePreset(
   stage: Stage,
   presetMeta: { id: string; name: string },
   repository: PresetRepositoryPort,
+  show?: PresetShowSettings,
 ): Promise<Preset> {
   const preset: Preset = {
+    ...(show ? { show } : {}),
     id: presetMeta.id,
     name: presetMeta.name.trim() || 'Preset tanpa nama',
     updatedAt: new Date().toISOString(),
@@ -87,6 +90,7 @@ export async function loadPresetWithReport(
       outputOpen: false,
     }),
     missingFiles: preset.missingFiles ?? [],
+    show: preset.show,
   }
 }
 

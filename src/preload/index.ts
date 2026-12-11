@@ -12,6 +12,16 @@ const mimbarApi: MimbarApi = {
   getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
   getDesktopWallpaper: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_DESKTOP_WALLPAPER),
   pickMedia: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_MEDIA),
+  authorizeDroppedAudio: async (file) => {
+    const filePath = webUtils.getPathForFile(file)
+    if (!filePath) return null
+    return ipcRenderer.invoke(IPC_CHANNELS.AUDIO_AUTHORIZE_DROPPED, filePath)
+  },
+  setDroppedBackground: async (file) => {
+    const filePath = webUtils.getPathForFile(file)
+    if (!filePath) return null
+    return ipcRenderer.invoke(IPC_CHANNELS.BACKGROUND_SET_DROPPED, filePath)
+  },
   authorizeDroppedMedia: async (file) => {
     const filePath = webUtils.getPathForFile(file)
     if (!filePath) return null

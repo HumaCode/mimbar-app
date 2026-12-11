@@ -14,6 +14,7 @@ import {
 } from '../stage-store.helpers'
 import type { StageStoreState, StoreRuntimeContext } from '../stage-store.types'
 import type { RemoteCommand } from '@shared/ipc-contract'
+import { applyPresetShowSettings, saveShowState, toPresetShowSettings } from '../show-state'
 
 type SystemActionKeys =
   | 'setTargetDisplayId'
@@ -21,6 +22,7 @@ type SystemActionKeys =
   | 'handleDisplaysChanged'
   | 'refreshDesktopWallpaper'
   | 'pickCustomBackground'
+  | 'setDroppedBackground'
   | 'resetCustomBackground'
   | 'clearOutputBackground'
   | 'refreshAudioDevices'
@@ -148,6 +150,28 @@ export function createSystemActions(
       commit(set, get().stage)
     },
 
+    setDroppedBackground: async (file) => {
+      if (typeof window === 'undefined' || !window.mimbarApi) {
+        set({ errorMessage: 'Seret latar hanya tersedia di aplikasi desktop MIMBAR.' })
+        return false
+      }
+      try {
+        const picked = await window.mimbarApi.setDroppedBackground(file)
+        if (!picked) {
+          set({
+            errorMessage: `"${file.name}" tidak bisa dijadikan latar. Gunakan gambar (PNG, JPG, WEBP, GIF, BMP) atau video (MP4, WEBM, MOV, M4V).`,
+          })
+          return false
+        }
+        set({ customBackgroundUrl: picked.location, errorMessage: null })
+        commit(set, get().stage)
+        return true
+      } catch (error) {
+        set({ errorMessage: formatStoreError(error) })
+        return false
+      }
+    },
+
     resetCustomBackground: () => {
       forgetCustomBackground()
       set({ customBackgroundUrl: null })
@@ -231,7 +255,12 @@ export function createSystemActions(
     saveCurrentPreset: async (name) => {
       try {
         const id = `preset-${Date.now()}`
-        await savePresetUseCase(get().stage, { id, name }, container.presetRepository)
+        await savePresetUseCase(
+          get().stage,
+          { id, name },
+          container.presetRepository,
+          toPresetShowSettings(get().show),
+        )
         await get().refreshPresets()
       } catch (error) {
         set({ errorMessage: formatStoreError(error) })
@@ -247,6 +276,10 @@ export function createSystemActions(
         }
 
         const { stage: loadedStage, missingFiles } = result
+        const nextShow = applyPresetShowSettings(get().show, result.show)
+        saveShowState(nextShow)
+        // Set dulu agar DTO di bawah memakai pengaturan tayangan dari preset.
+        set({ show: nextShow })
         container.audioEngine.setChannelVolume(loadedStage.audioChannel.volume.value)
         if (loadedStage.audioChannel.track) {
           await container.audioEngine.loadTrack?.(loadedStage.audioChannel.track)

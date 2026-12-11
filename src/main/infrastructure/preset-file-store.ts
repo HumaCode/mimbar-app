@@ -43,6 +43,21 @@ const presetSchema = z.object({
     volume: z.number().min(0).max(100),
     loop: z.boolean(),
   }),
+  // Opsional agar preset lama (tanpa pengaturan tayangan) tetap valid.
+  show: z
+    .object({
+      tickerText: z.string().max(500).optional(),
+      tickerSpeed: z.enum(['slow', 'normal', 'fast']).optional(),
+      countdownLabel: z.string().max(120).optional(),
+      speakerDurationMs: z
+        .number()
+        .min(60_000)
+        .max(5 * 3_600_000)
+        .optional(),
+      speakerShowOnOutput: z.boolean().optional(),
+      blankMode: z.enum(['black', 'background']).optional(),
+    })
+    .optional(),
 })
 
 export type StoredPreset = z.infer<typeof presetSchema>

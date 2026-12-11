@@ -116,6 +116,8 @@ export const IPC_CHANNELS = {
   DIALOG_PICK_MEDIA: 'dialog:pick-media',
   DIALOG_PICK_BACKGROUND: 'dialog:pick-background',
   MEDIA_AUTHORIZE_DROPPED: 'media:authorize-dropped',
+  AUDIO_AUTHORIZE_DROPPED: 'audio:authorize-dropped',
+  BACKGROUND_SET_DROPPED: 'background:set-dropped',
   BACKGROUND_GET: 'background:get',
   BACKGROUND_CLEAR: 'background:clear',
   DIALOG_PICK_AUDIO: 'dialog:pick-audio',
@@ -152,6 +154,10 @@ export interface MimbarApi {
   pickMedia: () => Promise<PickedMediaResult | null>
   /** Mengizinkan file materi yang di-drag & drop dari Explorer; null bila formatnya tidak didukung. */
   authorizeDroppedMedia: (file: File) => Promise<PickedMediaResult | null>
+  /** Lagu yang di-drag & drop ke Musik Latar; null bila bukan file audio. */
+  authorizeDroppedAudio: (file: File) => Promise<PickedAudioResult | null>
+  /** Menjadikan gambar/video yang di-drop sebagai latar output (tersimpan); null bila tak didukung. */
+  setDroppedBackground: (file: File) => Promise<PickedMediaResult | null>
   /** Memilih gambar atau video latar output; pilihan disimpan dan bertahan setelah restart. */
   pickBackgroundImage: () => Promise<PickedMediaResult | null>
   getCustomBackground: () => Promise<PickedMediaResult | null>

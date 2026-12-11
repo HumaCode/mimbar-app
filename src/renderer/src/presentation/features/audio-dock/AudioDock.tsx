@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { VideoSeekbar } from '../../components/SlotViewerToolbar'
+import { useFileDrop } from '../../hooks/use-file-drop'
 import { useStageStore } from '../../store/stage.store'
 
 export function AudioDock() {
@@ -21,6 +22,12 @@ export function AudioDock() {
   const seekAudioChannel = useStageStore((state) => state.seekAudioChannel)
   const setAudioVolume = useStageStore((state) => state.setAudioVolume)
   const setAudioLoop = useStageStore((state) => state.setAudioLoop)
+  const addDroppedAudioTracks = useStageStore((state) => state.addDroppedAudioTracks)
+  const { dragging, dropProps } = useFileDrop((files) => {
+    void addDroppedAudioTracks(files).then((added) => {
+      if (added > 0) setPlaylistOpen(true)
+    })
+  })
 
   const playlist = audioChannel.playlist
   const hasTrack = Boolean(audioChannel.track)
@@ -45,8 +52,18 @@ export function AudioDock() {
   return (
     <footer
       aria-label="Musik latar"
-      className="border-t border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-6 py-3.5"
+      {...dropProps}
+      className="relative border-t border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-6 py-3.5"
     >
+      {dragging && (
+        <div className="pointer-events-none absolute inset-1 z-30 flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--mimbar-accent)] bg-[var(--mimbar-accent-soft)]/95 text-sm font-semibold text-[var(--mimbar-text)]">
+          <span className="text-lg text-[var(--mimbar-accent)]">♫</span>
+          Lepas untuk menambahkan ke playlist Musik Latar
+          <span className="text-[11px] font-normal text-[var(--mimbar-text-muted)]">
+            (bisa banyak file sekaligus)
+          </span>
+        </div>
+      )}
       {youtubeFormOpen && (
         <form
           onSubmit={(event) => void handleSubmitYouTube(event)}
@@ -237,7 +254,9 @@ export function AudioDock() {
               )}
             </div>
             <p className="truncate text-sm font-medium text-[var(--mimbar-text)]">
-              {audioChannel.track ? audioChannel.track.fileName : 'Belum ada lagu dipilih'}
+              {audioChannel.track
+                ? audioChannel.track.fileName
+                : 'Belum ada lagu — pilih atau seret file ke sini'}
             </p>
           </div>
         </div>

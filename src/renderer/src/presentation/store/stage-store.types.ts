@@ -71,6 +71,8 @@ export interface StageStoreState {
   reportSlotVideoMetrics: (slotId: string, currentTime: number, duration: number) => void
   assignAudioTrack: () => Promise<void>
   addAudioTracks: () => Promise<void>
+  /** Menambahkan lagu hasil drag & drop ke playlist; mengembalikan jumlah lagu yang masuk. */
+  addDroppedAudioTracks: (files: File[]) => Promise<number>
   addYouTubeAudioTrack: (url: string, autoPlay?: boolean) => Promise<boolean>
   downloadYouTubeTrack: (videoId: string, title: string) => Promise<void>
   selectAudioTrack: (index: number) => Promise<void>
@@ -87,6 +89,8 @@ export interface StageStoreState {
   handleDisplaysChanged: (displays: DisplayInfo[], autoOpenOnNewExternal?: boolean) => Promise<void>
   refreshDesktopWallpaper: (clearCustom?: boolean) => Promise<boolean>
   pickCustomBackground: () => Promise<void>
+  /** Menjadikan gambar/video hasil drag & drop sebagai latar output. */
+  setDroppedBackground: (file: File) => Promise<boolean>
   resetCustomBackground: () => void
   clearOutputBackground: () => void
   refreshAudioDevices: () => Promise<void>

@@ -1,4 +1,5 @@
 import type { OverlayDto, ShowStatusDto } from '../../application/dto/stage.dto'
+import type { PresetShowSettings } from '../../domain/entities/preset'
 
 /** Fitur tayangan opsional; semuanya mati sampai diaktifkan di Pengaturan. */
 export interface ShowFeatures {
@@ -118,6 +119,45 @@ export function saveShowState(show: ShowState): void {
 /** Sisa waktu timer pembicara (ms); negatif bila sudah lewat. */
 export function speakerRemaining(show: ShowState, now: number): number {
   return show.speakerEndsAt !== null ? show.speakerEndsAt - now : show.speakerRemainingMs
+}
+
+/** Pengaturan tayangan yang ikut disimpan di preset acara. */
+export function toPresetShowSettings(show: ShowState): PresetShowSettings {
+  return {
+    tickerText: show.tickerText,
+    tickerSpeed: show.tickerSpeed,
+    countdownLabel: show.countdownLabel,
+    speakerDurationMs: show.speakerDurationMs,
+    speakerShowOnOutput: show.speakerShowOnOutput,
+    blankMode: show.blankMode,
+  }
+}
+
+/**
+ * Terapkan pengaturan dari preset. Saklar fitur tetap milik pengguna; status tayang
+ * (blank, teks tampil, hitung mundur, timer berjalan) selalu dimulai dari awal.
+ */
+export function applyPresetShowSettings(
+  show: ShowState,
+  settings: PresetShowSettings | undefined,
+): ShowState {
+  const base = defaultShowState()
+  const duration = settings?.speakerDurationMs ?? show.speakerDurationMs
+  return {
+    ...show,
+    tickerText: settings?.tickerText ?? show.tickerText,
+    tickerSpeed: settings?.tickerSpeed ?? show.tickerSpeed,
+    countdownLabel: settings?.countdownLabel ?? show.countdownLabel,
+    speakerDurationMs: duration,
+    speakerShowOnOutput: settings?.speakerShowOnOutput ?? show.speakerShowOnOutput,
+    blankMode: settings?.blankMode ?? show.blankMode,
+    blank: base.blank,
+    freeze: base.freeze,
+    tickerVisible: false,
+    countdownEndsAt: null,
+    speakerEndsAt: null,
+    speakerRemainingMs: duration,
+  }
 }
 
 /** Lapisan yang dikirim ke layar output; fitur yang tidak aktif tidak pernah tampil. */

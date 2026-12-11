@@ -15,6 +15,16 @@ export interface PresetSlotSnapshot {
   }
 }
 
+/** Pengaturan tayangan per acara (isi teks, durasi), bukan status tayang atau saklar fitur. */
+export interface PresetShowSettings {
+  tickerText?: string
+  tickerSpeed?: 'slow' | 'normal' | 'fast'
+  countdownLabel?: string
+  speakerDurationMs?: number
+  speakerShowOnOutput?: boolean
+  blankMode?: 'black' | 'background'
+}
+
 export interface Preset {
   id: string
   name: string
@@ -35,4 +45,5 @@ export interface Preset {
     loop: boolean
   }
   missingFiles?: string[]
+  show?: PresetShowSettings
 }

@@ -44,6 +44,33 @@ export async function authorizeDroppedMaterial(
   }
 }
 
+const AUDIO_EXTENSIONS = new Set(['.mp3', '.wav', '.ogg', '.m4a', '.aac', '.flac'])
+
+async function isExistingFile(filePath: string): Promise<boolean> {
+  const info = await stat(filePath).catch(() => null)
+  return Boolean(info?.isFile())
+}
+
+/** Validasi lagu hasil drag & drop sebelum diizinkan untuk protokol media://. */
+export async function authorizeDroppedAudio(filePath: unknown): Promise<PickedAudioResult | null> {
+  if (typeof filePath !== 'string' || !filePath) return null
+  if (!AUDIO_EXTENSIONS.has(extname(filePath).toLowerCase())) return null
+  if (!(await isExistingFile(filePath))) return null
+  return { fileName: basename(filePath), location: mediaPathRegistry.authorize(filePath) }
+}
+
+/** Validasi gambar/video latar hasil drag & drop, lalu simpan sebagai pilihan latar. */
+export async function setDroppedBackground(
+  filePath: unknown,
+  backgroundStore: OutputBackgroundStore,
+): Promise<PickedMediaResult | null> {
+  if (typeof filePath !== 'string' || !filePath) return null
+  const mediaType = backgroundMediaType(filePath)
+  if (!mediaType || !(await isExistingFile(filePath))) return null
+  await backgroundStore.save(filePath)
+  return toPickedBackground(filePath, mediaType)
+}
+
 function detectMediaType(filePath: string): 'video' | 'image' | 'pdf' {
   const ext = extname(filePath).toLowerCase()
   if (PDF_EXTENSIONS.has(ext)) return 'pdf'
@@ -125,6 +152,12 @@ export function registerDialogHandlers(backgroundStore: OutputBackgroundStore): 
 
   ipcMain.handle(IPC_CHANNELS.MEDIA_AUTHORIZE_DROPPED, (_event, filePath: unknown) =>
     authorizeDroppedMaterial(filePath),
+  )
+  ipcMain.handle(IPC_CHANNELS.AUDIO_AUTHORIZE_DROPPED, (_event, filePath: unknown) =>
+    authorizeDroppedAudio(filePath),
+  )
+  ipcMain.handle(IPC_CHANNELS.BACKGROUND_SET_DROPPED, (_event, filePath: unknown) =>
+    setDroppedBackground(filePath, backgroundStore),
   )
   ipcMain.handle(IPC_CHANNELS.BACKGROUND_GET, () => backgroundStore.load())
   ipcMain.handle(IPC_CHANNELS.BACKGROUND_CLEAR, () => backgroundStore.clear())
