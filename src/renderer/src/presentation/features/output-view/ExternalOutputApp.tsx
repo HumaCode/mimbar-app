@@ -3,6 +3,7 @@ import type { StageDto } from '../../../application/dto/stage.dto'
 import { SlotMediaViewport } from '../../components/SlotMediaViewport'
 import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
 import { useSingleLayerTransition } from '../../hooks/use-single-layer-transition'
+import { OutputBackdrop } from '../../components/OutputBackdrop'
 
 export function ExternalOutputApp() {
   const [dto, setDto] = useState<StageDto | null>(null)
@@ -66,10 +67,9 @@ export function ExternalOutputApp() {
           >
             {dto.desktopBackgroundUrl ? (
               <div className="flex-1 overflow-hidden">
-                <img
+                <OutputBackdrop
                   src={dto.desktopBackgroundUrl}
                   alt="Latar belakang desktop"
-                  decoding="async"
                   style={{ imageRendering: 'auto' }}
                   className="h-full w-full select-none object-cover"
                 />
@@ -159,7 +159,7 @@ export function ExternalOutputApp() {
       ) : activeSlots.length === 0 ? (
         dto.desktopBackgroundUrl ? (
           <div className="flex-1 overflow-hidden">
-            <img
+            <OutputBackdrop
               src={dto.desktopBackgroundUrl}
               alt="Latar belakang desktop"
               className="h-full w-full object-cover"

@@ -35,6 +35,16 @@ type SystemActionKeys =
   | 'deletePresetById'
   | 'handleRemoteCommand'
 
+/** Menghapus latar kustom tersimpan (proses main di desktop, localStorage di browser). */
+function forgetCustomBackground(): void {
+  try {
+    window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
+  } catch {
+    // Abaikan
+  }
+  void window.mimbarApi?.clearCustomBackground().catch(() => undefined)
+}
+
 export function createSystemActions(
   ctx: StoreRuntimeContext,
 ): Pick<StageStoreState, SystemActionKeys> {
@@ -106,14 +116,11 @@ export function createSystemActions(
       if (typeof window === 'undefined' || !window.mimbarApi) return false
       const wallpaperUrl = await window.mimbarApi.getDesktopWallpaper()
       if (clearCustom) {
-        try {
-          window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
-        } catch {
-          // Abaikan
-        }
+        await window.mimbarApi.clearCustomBackground()
         set({ customBackgroundUrl: null, desktopWallpaperUrl: wallpaperUrl })
       } else {
-        set({ desktopWallpaperUrl: wallpaperUrl })
+        const stored = await window.mimbarApi.getCustomBackground()
+        set({ desktopWallpaperUrl: wallpaperUrl, customBackgroundUrl: stored?.location ?? null })
       }
       commit(set, get().stage)
       return Boolean(wallpaperUrl)
@@ -127,33 +134,27 @@ export function createSystemActions(
         location = picked?.location ?? null
       } else {
         location = await pickBrowserBackgroundImage()
+        if (location) {
+          try {
+            window.localStorage.setItem(CUSTOM_BG_STORAGE_KEY, location)
+          } catch {
+            // Abaikan jika storage penuh (mis. video besar)
+          }
+        }
       }
       if (!location) return
-      try {
-        window.localStorage.setItem(CUSTOM_BG_STORAGE_KEY, location)
-      } catch {
-        // Abaikan jika storage penuh
-      }
       set({ customBackgroundUrl: location })
       commit(set, get().stage)
     },
 
     resetCustomBackground: () => {
-      try {
-        window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
-      } catch {
-        // Abaikan
-      }
+      forgetCustomBackground()
       set({ customBackgroundUrl: null })
       commit(set, get().stage)
     },
 
     clearOutputBackground: () => {
-      try {
-        window.localStorage.removeItem(CUSTOM_BG_STORAGE_KEY)
-      } catch {
-        // Abaikan
-      }
+      forgetCustomBackground()
       set({ customBackgroundUrl: null, desktopWallpaperUrl: null })
       commit(set, get().stage)
     },

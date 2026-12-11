@@ -103,6 +103,8 @@ export const IPC_CHANNELS = {
   APP_GET_DESKTOP_WALLPAPER: 'app:get-desktop-wallpaper',
   DIALOG_PICK_MEDIA: 'dialog:pick-media',
   DIALOG_PICK_BACKGROUND: 'dialog:pick-background',
+  BACKGROUND_GET: 'background:get',
+  BACKGROUND_CLEAR: 'background:clear',
   DIALOG_PICK_AUDIO: 'dialog:pick-audio',
   DIALOG_PICK_AUDIO_LIST: 'dialog:pick-audio-list',
   PRESET_LIST: 'preset:list',
@@ -135,7 +137,10 @@ export interface MimbarApi {
   getAppVersion: () => Promise<string>
   getDesktopWallpaper: () => Promise<string | null>
   pickMedia: () => Promise<PickedMediaResult | null>
+  /** Memilih gambar atau video latar output; pilihan disimpan dan bertahan setelah restart. */
   pickBackgroundImage: () => Promise<PickedMediaResult | null>
+  getCustomBackground: () => Promise<PickedMediaResult | null>
+  clearCustomBackground: () => Promise<void>
   pickAudio: () => Promise<PickedAudioResult | null>
   pickAudioList: () => Promise<PickedAudioResult[]>
   listPresets: () => Promise<unknown[]>

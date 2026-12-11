@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SlotDto } from '../../application/dto/stage.dto'
 import { useStageStore } from '../store/stage.store'
+import { OutputBackdrop } from './OutputBackdrop'
 
 interface SlotMediaViewportProps {
   slot: SlotDto
@@ -260,10 +261,9 @@ export function SlotMediaViewport({
   if (!media) {
     if (mode === 'output' && desktopBackgroundUrl) {
       return (
-        <img
+        <OutputBackdrop
           src={desktopBackgroundUrl}
           alt="Latar belakang desktop"
-          decoding="async"
           style={{ imageRendering: 'auto' }}
           className="h-full w-full select-none object-cover"
         />

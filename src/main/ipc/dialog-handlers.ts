@@ -2,6 +2,13 @@ import { basename, extname } from 'node:path'
 import { BrowserWindow, dialog, ipcMain } from 'electron'
 import { IPC_CHANNELS, type PickedAudioResult, type PickedMediaResult } from '@shared/ipc-contract'
 import { mediaPathRegistry } from '../infrastructure/media-protocol'
+import {
+  BACKGROUND_IMAGE_EXTENSIONS,
+  BACKGROUND_VIDEO_EXTENSIONS,
+  backgroundMediaType,
+  toPickedBackground,
+  type OutputBackgroundStore,
+} from '../infrastructure/output-background-store'
 
 const PDF_EXTENSIONS = new Set(['.pdf'])
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.svg'])
@@ -13,7 +20,7 @@ function detectMediaType(filePath: string): 'video' | 'image' | 'pdf' {
   return 'video'
 }
 
-export function registerDialogHandlers(): void {
+export function registerDialogHandlers(backgroundStore: OutputBackgroundStore): void {
   ipcMain.handle(IPC_CHANNELS.DIALOG_PICK_MEDIA, async (): Promise<PickedMediaResult | null> => {
     const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
     const result = await dialog.showOpenDialog(parentWindow, {
@@ -61,9 +68,16 @@ export function registerDialogHandlers(): void {
     async (): Promise<PickedMediaResult | null> => {
       const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
       const result = await dialog.showOpenDialog(parentWindow, {
-        title: 'Pilih Gambar Latar Belakang Output',
+        title: 'Pilih Gambar atau Video Latar Belakang Output',
         properties: ['openFile'],
-        filters: [{ name: 'Gambar', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }],
+        filters: [
+          {
+            name: 'Gambar & Video',
+            extensions: [...BACKGROUND_IMAGE_EXTENSIONS, ...BACKGROUND_VIDEO_EXTENSIONS],
+          },
+          { name: 'Video (banner bergerak)', extensions: BACKGROUND_VIDEO_EXTENSIONS },
+          { name: 'Gambar', extensions: BACKGROUND_IMAGE_EXTENSIONS },
+        ],
       })
 
       if (result.canceled || result.filePaths.length === 0) {
@@ -71,14 +85,15 @@ export function registerDialogHandlers(): void {
       }
 
       const filePath = result.filePaths[0]
-      const location = mediaPathRegistry.authorize(filePath)
-      return {
-        fileName: basename(filePath),
-        location,
-        mediaType: 'image',
-      }
+      const mediaType = backgroundMediaType(filePath)
+      if (!mediaType) return null
+      await backgroundStore.save(filePath)
+      return toPickedBackground(filePath, mediaType)
     },
   )
+
+  ipcMain.handle(IPC_CHANNELS.BACKGROUND_GET, () => backgroundStore.load())
+  ipcMain.handle(IPC_CHANNELS.BACKGROUND_CLEAR, () => backgroundStore.clear())
 
   ipcMain.handle(IPC_CHANNELS.DIALOG_PICK_AUDIO, async (): Promise<PickedAudioResult | null> => {
     const parentWindow = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]

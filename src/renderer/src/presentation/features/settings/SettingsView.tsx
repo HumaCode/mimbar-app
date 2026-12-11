@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStageStore } from '../../store/stage.store'
+import { OutputBackdrop } from '../../components/OutputBackdrop'
 
 export function SettingsView() {
   const [refreshingDisplays, setRefreshingDisplays] = useState(false)
@@ -107,6 +108,8 @@ export function SettingsView() {
               <h3 className="text-sm font-semibold">Latar Belakang Output (Saat Slot Kosong)</h3>
               <p className="mt-1 text-xs text-[var(--mimbar-text-muted)]">
                 Otomatis menampilkan wallpaper desktop saat slot yang tayang belum diisi materi.
+                Bisa diganti gambar atau video banner bergerak (MP4/WebM, diputar berulang tanpa
+                suara).
               </p>
             </div>
 
@@ -119,7 +122,7 @@ export function SettingsView() {
                 }}
                 className="cursor-pointer rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-medium text-white transition-transform hover:opacity-90 active:scale-95"
               >
-                Pilih gambar latar
+                Pilih gambar / video latar
               </button>
               <button
                 type="button"
@@ -163,14 +166,14 @@ export function SettingsView() {
 
           <div className="mt-4 overflow-hidden rounded-xl border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)]">
             {dto.desktopBackgroundUrl ? (
-              <img
+              <OutputBackdrop
                 src={dto.desktopBackgroundUrl}
                 alt="Pratinjau latar belakang output"
                 className="h-36 w-full object-cover"
               />
             ) : (
               <div className="flex h-24 items-center justify-center text-xs text-[var(--mimbar-text-muted)]">
-                Wallpaper desktop tidak terdeteksi — pilih gambar latar jika diperlukan.
+                Wallpaper desktop tidak terdeteksi — pilih gambar atau video latar jika diperlukan.
               </div>
             )}
           </div>

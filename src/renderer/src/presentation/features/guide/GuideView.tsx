@@ -185,8 +185,8 @@ export function GuideView() {
             <div className="mt-3 rounded-xl border border-[var(--mimbar-accent)]/30 bg-[var(--mimbar-accent-soft)]/70 p-3 text-xs text-[var(--mimbar-text)]">
               <strong>Tips Jeda Acara:</strong> Saat jeda pembicara, jangan klik{' '}
               <em>Tutup output</em> agar proyektor tidak kembali ke desktop Windows. Cukup ubah slot
-              yang aktif menjadi <strong>Siaga</strong>—proyektor akan otomatis menampilkan gambar
-              latar/wallpaper yang sudah Anda atur di Pengaturan.
+              yang aktif menjadi <strong>Siaga</strong>—proyektor akan otomatis menampilkan gambar,
+              video banner, atau wallpaper latar yang sudah Anda atur di Pengaturan.
             </div>
           </GuideCard>
         )}

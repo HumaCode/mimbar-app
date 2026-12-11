@@ -5,6 +5,9 @@ import type { LayoutCalculator } from '../../domain/services/layout-calculator'
 export const CUSTOM_BG_STORAGE_KEY = 'mimbar:custom-background-url'
 
 export function readStoredCustomBackground(): string | null {
+  // Di aplikasi desktop latar disimpan oleh proses main (lihat getCustomBackground),
+  // karena URL media:// dari sesi sebelumnya tidak lagi diizinkan setelah restart.
+  if (typeof window !== 'undefined' && window.mimbarApi) return null
   try {
     return typeof window !== 'undefined' ? window.localStorage.getItem(CUSTOM_BG_STORAGE_KEY) : null
   } catch {
@@ -62,7 +65,7 @@ export function pickBrowserBackgroundImage(): Promise<string | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = 'image/*'
+    input.accept = 'image/*,video/mp4,video/webm'
     input.style.display = 'none'
 
     let settled = false

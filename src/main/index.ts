@@ -5,6 +5,7 @@ import { registerMediaProtocolHandler, registerMediaScheme } from './infrastruct
 import { PresetFileStore } from './infrastructure/preset-file-store'
 import { RemoteControlServer } from './infrastructure/remote-server'
 import { startRendererServer, type InternalRendererServer } from './infrastructure/renderer-server'
+import { OutputBackgroundStore } from './infrastructure/output-background-store'
 import { registerDialogHandlers } from './ipc/dialog-handlers'
 import { registerDisplayHandlers } from './ipc/display-handlers'
 import { registerPresetHandlers } from './ipc/preset-handlers'
@@ -22,7 +23,9 @@ const remoteServer = new RemoteControlServer()
 
 function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.APP_GET_VERSION, () => app.getVersion())
-  registerDialogHandlers()
+  registerDialogHandlers(
+    new OutputBackgroundStore(join(app.getPath('userData'), 'output-background.json')),
+  )
   const presetStore = new PresetFileStore(join(app.getPath('userData'), 'presets'))
   registerPresetHandlers(presetStore)
   registerDisplayHandlers({

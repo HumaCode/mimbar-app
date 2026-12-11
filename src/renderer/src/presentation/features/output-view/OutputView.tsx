@@ -3,6 +3,7 @@ import { SlotMediaViewport } from '../../components/SlotMediaViewport'
 import { SlotViewerToolbar, VideoSeekbar } from '../../components/SlotViewerToolbar'
 import { useSingleLayerTransition } from '../../hooks/use-single-layer-transition'
 import { useStageStore } from '../../store/stage.store'
+import { OutputBackdrop } from '../../components/OutputBackdrop'
 
 export function OutputView() {
   const [bottomHudOpen, setBottomHudOpen] = useState(false)
@@ -55,10 +56,9 @@ export function OutputView() {
           >
             {dto.desktopBackgroundUrl ? (
               <div className="flex-1 overflow-hidden">
-                <img
+                <OutputBackdrop
                   src={dto.desktopBackgroundUrl}
                   alt="Latar belakang desktop"
-                  decoding="async"
                   style={{ imageRendering: 'auto' }}
                   className="h-full w-full select-none object-cover"
                 />
@@ -123,7 +123,7 @@ export function OutputView() {
       ) : activeSlots.length === 0 ? (
         dto.desktopBackgroundUrl ? (
           <div className="flex-1 overflow-hidden">
-            <img
+            <OutputBackdrop
               src={dto.desktopBackgroundUrl}
               alt="Latar belakang desktop"
               className="h-full w-full object-cover"
