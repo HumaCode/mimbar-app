@@ -97,6 +97,18 @@ export type RemoteCommand =
   | { type: 'setAudioVolume'; volume: number }
   | { type: 'openOutput' }
   | { type: 'closeOutput' }
+  | { type: 'setLayoutMode'; mode: 'single' | 'columns' | 'grid' | 'spotlight' }
+  // Fitur tayangan opsional; diabaikan bila fiturnya belum diaktifkan di Pengaturan.
+  | { type: 'toggleBlank' }
+  | { type: 'toggleFreeze' }
+  | { type: 'speakerStart' }
+  | { type: 'speakerPause' }
+  | { type: 'speakerReset' }
+  | { type: 'speakerAdjust'; minutes: number }
+  | { type: 'countdownStart'; minutes: number }
+  | { type: 'countdownAdjust'; minutes: number }
+  | { type: 'countdownStop' }
+  | { type: 'setTickerVisible'; visible: boolean }
 
 export const IPC_CHANNELS = {
   APP_GET_VERSION: 'app:get-version',

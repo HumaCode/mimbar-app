@@ -62,6 +62,17 @@ export interface OverlayDto {
   speakerTimer: { endsAt: number | null; remainingMs: number } | null
 }
 
+/** Status fitur tayangan untuk remote HP (termasuk yang tidak sedang tampil di output). */
+export interface ShowStatusDto {
+  features: { ticker: boolean; countdown: boolean; speakerTimer: boolean; blankFreeze: boolean }
+  blank: boolean
+  freeze: boolean
+  tickerVisible: boolean
+  tickerText: string
+  countdownEndsAt: number | null
+  speaker: { endsAt: number | null; remainingMs: number; durationMs: number }
+}
+
 export interface StageDto {
   slots: SlotDto[]
   selectedSlotId: string
@@ -72,6 +83,7 @@ export interface StageDto {
   layout: StageLayout
   desktopBackgroundUrl?: string | null
   overlay?: OverlayDto
+  showStatus?: ShowStatusDto
 }
 
 export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): StageDto {

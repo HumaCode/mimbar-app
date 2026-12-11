@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { pauseAudio as pauseAudioUseCase } from '../../application/use-cases/audio-channel'
 import { createAppContainer, type AppContainer } from '../../composition-root'
 import { Stage } from '../../domain/entities/stage'
-import { deriveOverlay, loadShowState } from './show-state'
+import { deriveOverlay, deriveShowStatus, loadShowState } from './show-state'
 import { createAudioActions } from './slices/audio-actions'
 import { createShowActions } from './slices/show-actions'
 import { createSlotActions } from './slices/slot-actions'
@@ -39,6 +39,7 @@ export function createStageStore(customContainer?: AppContainer) {
       slotScrollPositions,
       slotVideoSeeks,
       overlay: deriveOverlay(readState?.().show ?? initialShow),
+      showStatus: deriveShowStatus(readState?.().show ?? initialShow),
     })
 
   const commit = (setFn: StoreSet, nextStage: Stage): void => {

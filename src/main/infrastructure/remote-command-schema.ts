@@ -34,6 +34,20 @@ const remoteCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setAudioVolume'), volume: z.number().min(0).max(100) }),
   z.object({ type: z.literal('openOutput') }),
   z.object({ type: z.literal('closeOutput') }),
+  z.object({
+    type: z.literal('setLayoutMode'),
+    mode: z.enum(['single', 'columns', 'grid', 'spotlight']),
+  }),
+  z.object({ type: z.literal('toggleBlank') }),
+  z.object({ type: z.literal('toggleFreeze') }),
+  z.object({ type: z.literal('speakerStart') }),
+  z.object({ type: z.literal('speakerPause') }),
+  z.object({ type: z.literal('speakerReset') }),
+  z.object({ type: z.literal('speakerAdjust'), minutes: z.number().min(-60).max(60) }),
+  z.object({ type: z.literal('countdownStart'), minutes: z.number().min(1).max(300) }),
+  z.object({ type: z.literal('countdownAdjust'), minutes: z.number().min(-60).max(60) }),
+  z.object({ type: z.literal('countdownStop') }),
+  z.object({ type: z.literal('setTickerVisible'), visible: z.boolean() }),
 ])
 
 /** Mengurai pesan mentah dari klien remote; null jika tidak valid. */

@@ -1,4 +1,4 @@
-import type { OverlayDto } from '../../application/dto/stage.dto'
+import type { OverlayDto, ShowStatusDto } from '../../application/dto/stage.dto'
 
 /** Fitur tayangan opsional; semuanya mati sampai diaktifkan di Pengaturan. */
 export interface ShowFeatures {
@@ -139,6 +139,22 @@ export function deriveOverlay(show: ShowState): OverlayDto {
       features.speakerTimer && show.speakerShowOnOutput
         ? { endsAt: show.speakerEndsAt, remainingMs: show.speakerRemainingMs }
         : null,
+  }
+}
+
+export function deriveShowStatus(show: ShowState): ShowStatusDto {
+  return {
+    features: { ...show.features },
+    blank: show.blank,
+    freeze: show.freeze,
+    tickerVisible: show.tickerVisible,
+    tickerText: show.tickerText.trim(),
+    countdownEndsAt: show.countdownEndsAt,
+    speaker: {
+      endsAt: show.speakerEndsAt,
+      remainingMs: show.speakerRemainingMs,
+      durationMs: show.speakerDurationMs,
+    },
   }
 }
 

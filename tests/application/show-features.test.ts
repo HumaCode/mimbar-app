@@ -164,3 +164,28 @@ describe('deriveOverlay & formatClock', () => {
     expect(formatClock(0)).toBe('00:00')
   })
 })
+
+describe('perintah fitur tayangan dari remote HP', () => {
+  it('diabaikan bila fiturnya nonaktif, dijalankan bila aktif', async () => {
+    const store = makeStore()
+    await store.getState().handleRemoteCommand({ type: 'toggleBlank' })
+    await store.getState().handleRemoteCommand({ type: 'countdownStart', minutes: 5 })
+    expect(store.getState().show.blank).toBe(false)
+    expect(store.getState().show.countdownEndsAt).toBeNull()
+
+    store.getState().setShowFeature('blankFreeze', true)
+    store.getState().setShowFeature('countdown', true)
+    store.getState().setShowFeature('speakerTimer', true)
+    await store.getState().handleRemoteCommand({ type: 'toggleBlank' })
+    await store.getState().handleRemoteCommand({ type: 'countdownStart', minutes: 5 })
+    await store.getState().handleRemoteCommand({ type: 'speakerStart' })
+    await store.getState().handleRemoteCommand({ type: 'setLayoutMode', mode: 'grid' })
+
+    expect(store.getState().show.blank).toBe(true)
+    expect(store.getState().show.countdownEndsAt).toBe(Date.now() + 5 * 60_000)
+    expect(store.getState().show.speakerEndsAt).not.toBeNull()
+    expect(store.getState().dto.layoutMode).toBe('grid')
+    expect(store.getState().dto.showStatus?.features.blankFreeze).toBe(true)
+    expect(store.getState().dto.showStatus?.blank).toBe(true)
+  })
+})

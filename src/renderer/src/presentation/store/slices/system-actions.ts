@@ -13,6 +13,7 @@ import {
   pickBrowserBackgroundImage,
 } from '../stage-store.helpers'
 import type { StageStoreState, StoreRuntimeContext } from '../stage-store.types'
+import type { RemoteCommand } from '@shared/ipc-contract'
 
 type SystemActionKeys =
   | 'setTargetDisplayId'
@@ -282,6 +283,43 @@ export function createSystemActions(
     },
 
     handleRemoteCommand: async (command) => {
+      /** Perintah fitur tayangan dari remote; hanya berlaku bila fiturnya aktif di Pengaturan. */
+      const handleShowCommand = (cmd: RemoteCommand) => {
+        const { features } = get().show
+        switch (cmd.type) {
+          case 'toggleBlank':
+            if (features.blankFreeze) get().toggleBlank()
+            break
+          case 'toggleFreeze':
+            if (features.blankFreeze) get().toggleFreeze()
+            break
+          case 'speakerStart':
+            if (features.speakerTimer) get().startSpeakerTimer()
+            break
+          case 'speakerPause':
+            if (features.speakerTimer) get().pauseSpeakerTimer()
+            break
+          case 'speakerReset':
+            if (features.speakerTimer) get().resetSpeakerTimer()
+            break
+          case 'speakerAdjust':
+            if (features.speakerTimer) get().adjustSpeakerTimer(cmd.minutes)
+            break
+          case 'countdownStart':
+            if (features.countdown) get().startCountdown(cmd.minutes)
+            break
+          case 'countdownAdjust':
+            if (features.countdown) get().adjustCountdown(cmd.minutes)
+            break
+          case 'countdownStop':
+            if (features.countdown) get().stopCountdown()
+            break
+          case 'setTickerVisible':
+            if (features.ticker) get().setTickerVisible(cmd.visible)
+            break
+        }
+      }
+
       switch (command.type) {
         case 'selectSlot':
           get().selectSlot(command.slotId)
@@ -342,6 +380,12 @@ export function createSystemActions(
           break
         case 'closeOutput':
           await get().closeOutput()
+          break
+        case 'setLayoutMode':
+          get().setLayoutMode(command.mode)
+          break
+        default:
+          handleShowCommand(command)
           break
       }
     },

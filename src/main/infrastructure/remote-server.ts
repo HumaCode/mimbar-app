@@ -4,6 +4,7 @@ import type { Duplex } from 'node:stream'
 import { networkInterfaces } from 'node:os'
 import type { RemoteCommand, RemoteServerStatus } from '@shared/ipc-contract'
 import { parseRemoteCommand } from './remote-command-schema'
+import { REMOTE_HTML } from './remote-page'
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 /** Batas payload satu frame dari klien; perintah remote hanya beberapa ratus byte. */
@@ -96,7 +97,7 @@ export class RemoteControlServer {
     const lightweightState = sanitizeRemoteState(state)
     this.lastState = lightweightState
     if (this.clients.size === 0) return
-    const payload = encodeWsTextFrame(JSON.stringify({ type: 'state', payload: lightweightState }))
+    const payload = encodeStateFrame(lightweightState)
     for (const socket of this.clients) {
       if (!socket.destroyed) {
         socket.write(payload)
@@ -126,7 +127,11 @@ export class RemoteControlServer {
         res.end('Akses ditolak: gunakan URL lengkap (dengan token) dari menu Pengaturan MIMBAR.')
         return
       }
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        // Selalu ambil versi terbaru agar HP tidak menampilkan halaman remote lama dari cache.
+        'Cache-Control': 'no-store, max-age=0',
+      })
       res.end(REMOTE_HTML)
       return
     }
@@ -160,7 +165,7 @@ export class RemoteControlServer {
     this.clients.add(socket)
 
     if (this.lastState !== null) {
-      socket.write(encodeWsTextFrame(JSON.stringify({ type: 'state', payload: this.lastState })))
+      socket.write(encodeStateFrame(this.lastState))
     }
 
     let buffer = Buffer.alloc(0)
@@ -273,12 +278,27 @@ export function decodeWsFrame(
   return { opcode, payload: rawPayload, consumed: totalLength }
 }
 
-function sanitizeRemoteState(state: unknown): unknown {
-  if (!state || typeof state !== 'object' || !('desktopBackgroundUrl' in state)) {
-    return state
+/**
+ * State untuk HP: tanpa latar (bisa berupa data URL besar) dan tanpa `location`
+ * (path file lokal laptop). HP cukup tahu nama file dan jenis materinya.
+ */
+export function sanitizeRemoteState(state: unknown): unknown {
+  const strip = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(strip)
+    if (!value || typeof value !== 'object') return value
+    const out: Record<string, unknown> = {}
+    for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+      if (key === 'location' || key === 'desktopBackgroundUrl') continue
+      out[key] = strip(inner)
+    }
+    return out
   }
-  const { desktopBackgroundUrl: _omitted, ...rest } = state as Record<string, unknown>
-  return rest
+  return strip(state)
+}
+
+/** Frame state dengan jam laptop, agar timer di HP tetap akurat walau jam HP berbeda. */
+function encodeStateFrame(state: unknown): Buffer {
+  return encodeWsTextFrame(JSON.stringify({ type: 'state', payload: state, serverNow: Date.now() }))
 }
 
 function getLocalIpv4Urls(port: number, token: string): string[] {
@@ -296,102 +316,3 @@ function getLocalIpv4Urls(port: number, token: string): string[] {
   urls.push(`http://127.0.0.1:${port}${query}`)
   return urls
 }
-
-const REMOTE_HTML = `<!doctype html>
-<html lang="id">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MIMBAR Remote</title>
-  <style>
-    :root { color-scheme: light; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #F9F8F4; color: #272724; padding: 16px; }
-    .card { background: #fff; border: 1px solid #DFD9CE; border-radius: 16px; padding: 14px; margin-bottom: 12px; }
-    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .btn { border: 1px solid #DFD9CE; background: #F2EFE9; color: #272724; border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
-    .btn-accent { background: #4C7C73; color: #fff; border-color: #4C7C73; }
-    .muted { font-size: 12px; color: #65635C; }
-    input[type="range"] { width: 100%; accent-color: #4C7C73; margin-top: 8px; }
-  </style>
-</head>
-<body>
-  <div class="card row">
-    <div>
-      <strong>MIMBAR Remote</strong>
-      <div id="status" class="muted">Menghubungkan...</div>
-    </div>
-    <button id="outputBtn" class="btn btn-accent">Output</button>
-  </div>
-  <div id="slots"></div>
-  <div class="card">
-    <div class="row">
-      <div>
-        <strong>Musik Latar</strong>
-        <div id="trackName" class="muted">-</div>
-      </div>
-      <button id="audioBtn" class="btn">Putar / Jeda</button>
-    </div>
-    <input id="audioVol" type="range" min="0" max="100" value="80" />
-  </div>
-  <script>
-    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const token = new URLSearchParams(location.search).get('token') || '';
-    const ws = new WebSocket(proto + '//' + location.host + '/?token=' + encodeURIComponent(token));
-    const send = (cmd) => ws.readyState === 1 && ws.send(JSON.stringify(cmd));
-    let currentState = null;
-
-    ws.onopen = () => { document.getElementById('status').textContent = 'Terhubung'; };
-    ws.onclose = () => { document.getElementById('status').textContent = 'Terputus'; };
-    ws.onmessage = (ev) => {
-      const msg = JSON.parse(ev.data);
-      if (msg.type !== 'state') return;
-      currentState = msg.payload;
-      render();
-    };
-
-    document.getElementById('outputBtn').onclick = () => {
-      if (!currentState) return;
-      send({ type: currentState.outputOpen ? 'closeOutput' : 'openOutput' });
-    };
-    document.getElementById('audioBtn').onclick = () => send({ type: 'toggleAudio' });
-    document.getElementById('audioVol').oninput = (e) => send({ type: 'setAudioVolume', volume: Number(e.target.value) });
-
-    function render() {
-      const s = currentState;
-      document.getElementById('outputBtn').textContent = s.outputOpen ? 'Tutup Output' : 'Tampilkan Output';
-      document.getElementById('trackName').textContent = s.audioChannel.track ? s.audioChannel.track.fileName : 'Belum ada lagu';
-      document.getElementById('audioBtn').textContent = s.audioChannel.playing ? 'Jeda Musik' : 'Putar Musik';
-      document.getElementById('audioVol').value = s.audioChannel.volume;
-
-      const root = document.getElementById('slots');
-      root.innerHTML = '';
-      s.slots.forEach((slot, idx) => {
-        const el = document.createElement('div');
-        el.className = 'card';
-        el.innerHTML =
-          '<div class="row"><div><strong>' + (idx + 1) + '. ' + slot.name + '</strong>' +
-          '<div class="muted">' + (slot.media ? slot.media.fileName : 'Kosong') + '</div></div>' +
-          '<button class="btn ' + (slot.active ? 'btn-accent' : '') + '">' + (slot.active ? 'Tayang' : 'Siaga') + '</button></div>';
-        el.querySelector('button').onclick = () => send({ type: 'toggleSlot', slotId: slot.id });
-
-        if (slot.media && slot.media.type === 'pdf') {
-          const pdfRow = document.createElement('div');
-          pdfRow.className = 'row';
-          pdfRow.style.marginTop = '8px';
-          pdfRow.innerHTML = '<button class="btn">‹ Hal</button><span class="muted">Hal ' + slot.page + '</span><button class="btn">Hal ›</button>';
-          const btns = pdfRow.querySelectorAll('button');
-          btns[0].onclick = () => send({ type: 'stepPdfPage', slotId: slot.id, delta: -1 });
-          btns[1].onclick = () => send({ type: 'stepPdfPage', slotId: slot.id, delta: 1 });
-          el.appendChild(pdfRow);
-        }
-
-        const slider = document.createElement('input');
-        slider.type = 'range'; slider.min = '0'; slider.max = '100'; slider.value = String(slot.volume);
-        slider.oninput = (e) => send({ type: 'setSlotVolume', slotId: slot.id, volume: Number(e.target.value) });
-        el.appendChild(slider);
-        root.appendChild(el);
-      });
-    }
-  </script>
-</body>
-</html>`

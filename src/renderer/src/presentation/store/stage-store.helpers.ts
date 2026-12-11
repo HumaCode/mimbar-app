@@ -1,4 +1,9 @@
-import { toStageDto, type OverlayDto, type StageDto } from '../../application/dto/stage.dto'
+import {
+  toStageDto,
+  type OverlayDto,
+  type ShowStatusDto,
+  type StageDto,
+} from '../../application/dto/stage.dto'
 import type { Stage } from '../../domain/entities/stage'
 import type { LayoutCalculator } from '../../domain/services/layout-calculator'
 
@@ -38,6 +43,7 @@ export function buildStageDtoWithEphemeral(params: {
   slotScrollPositions: Record<string, { leftRatio: number; topRatio: number }>
   slotVideoSeeks: Record<string, { time: number; seq: number }>
   overlay?: OverlayDto
+  showStatus?: ShowStatusDto
 }): StageDto {
   const base = toStageDto(params.stage, params.layoutCalculator)
   return {
@@ -59,6 +65,7 @@ export function buildStageDtoWithEphemeral(params: {
     }),
     desktopBackgroundUrl: params.customBg ?? params.wallpaperBg ?? null,
     overlay: params.overlay,
+    showStatus: params.showStatus,
   }
 }
 
