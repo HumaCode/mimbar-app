@@ -76,7 +76,9 @@ describe('MIMBAR e2e', () => {
     await main.click('Panggung')
     await main.waitFor(`!!document.querySelector('[aria-label="Rundown acara"]')`)
     expect(
-      await main.eval(`document.querySelector('[aria-label="Rundown acara"]').innerText`),
+      await main.eval(
+        `document.querySelector('[aria-label="Pilih sesi rundown"]').selectedOptions[0].text`,
+      ),
     ).toContain('Paparan E2E')
   })
 
@@ -152,7 +154,7 @@ describe('MIMBAR e2e', () => {
     ws.send(JSON.stringify({ type: 'rundownNext' }))
     await main.click('Panggung')
     await main.waitFor(
-      `document.querySelector('[aria-label="Rundown acara"]')?.innerText.includes('Penutup E2E') && document.querySelector('[aria-label="Rundown acara"]').innerText.includes('2/2')`,
+      `document.querySelector('[aria-label="Pilih sesi rundown"]')?.selectedOptions[0]?.text.includes('Penutup E2E') && document.querySelector('[aria-label="Rundown acara"]').innerText.includes('2/2')`,
     )
     await expect
       .poll(() => states.some((s) => s.rundown?.current?.title === 'Penutup E2E'), {

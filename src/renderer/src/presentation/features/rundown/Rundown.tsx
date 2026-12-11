@@ -9,58 +9,108 @@ const ghostBtn =
 const primaryBtn =
   'rounded-lg bg-[var(--mimbar-accent)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45'
 
-/** Bar ringkas di Panggung: sesi berjalan, sesi berikutnya, dan tombol maju/mundur. */
+/** Bar ringkas di Panggung: pilih sesi lewat dropdown (preset sesi langsung dimuat). */
 export function RundownBar({ onEdit }: { onEdit?: () => void }) {
   const rundown = useStageStore((state) => state.rundown)
-  const next = useStageStore((state) => state.nextRundownItem)
-  const previous = useStageStore((state) => state.previousRundownItem)
+  const goTo = useStageStore((state) => state.goToRundownItem)
   const { items, currentIndex } = rundown
   if (items.length === 0) return null
 
   const current = currentIndex >= 0 ? items[currentIndex] : undefined
   const upcoming = items[currentIndex + 1]
 
+  const label = 'text-[10px] font-semibold tracking-wider text-[var(--mimbar-text-muted)] uppercase'
+
   return (
     <div
       aria-label="Rundown acara"
-      className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-4 py-3"
+      className="mb-5 grid grid-cols-1 items-center gap-x-5 gap-y-3 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-5 py-3.5 md:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_auto]"
     >
-      <span className="rounded-md bg-[var(--mimbar-accent-soft)] px-2 py-0.5 text-[10px] font-bold tracking-wider text-[var(--mimbar-accent)] uppercase">
-        Rundown{' '}
-        {currentIndex >= 0 ? `${currentIndex + 1}/${items.length}` : `· ${items.length} sesi`}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-[var(--mimbar-text)]">
-          {current ? current.title : 'Belum dimulai'}
-        </p>
-        <p className="truncate text-xs text-[var(--mimbar-text-muted)]">
-          {current?.note ? `${current.note} · ` : ''}
-          Berikutnya: {upcoming ? upcoming.title : '— (sesi terakhir)'}
-        </p>
+      <div className="flex items-center gap-3 md:border-r md:border-[var(--mimbar-border)] md:pr-5">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--mimbar-accent-soft)] text-[var(--mimbar-accent)]">
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M8 6h12M8 12h12M8 18h12" />
+            <circle cx="4" cy="6" r="1" fill="currentColor" />
+            <circle cx="4" cy="12" r="1" fill="currentColor" />
+            <circle cx="4" cy="18" r="1" fill="currentColor" />
+          </svg>
+        </span>
+        <div className="leading-tight">
+          <p className={label}>Rundown</p>
+          <p className="text-sm font-bold text-[var(--mimbar-text)] tabular-nums">
+            {currentIndex >= 0 ? `${currentIndex + 1} / ${items.length}` : `${items.length} sesi`}
+          </p>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={ghostBtn}
-          disabled={currentIndex <= 0}
-          onClick={() => void previous()}
-        >
-          ‹ Sebelumnya
-        </button>
-        <button
-          type="button"
-          className={primaryBtn}
-          disabled={!upcoming}
-          onClick={() => void next()}
-        >
-          {currentIndex < 0 ? 'Mulai ›' : 'Sesi berikutnya ›'}
-        </button>
-        {onEdit && (
-          <button type="button" className={ghostBtn} onClick={onEdit}>
-            Ubah
-          </button>
+
+      <div className="min-w-0">
+        <p className={`${label} mb-1`}>Sesi berjalan</p>
+        <div className="relative">
+          <select
+            aria-label="Pilih sesi rundown"
+            value={currentIndex >= 0 ? String(currentIndex) : ''}
+            onChange={(event) => {
+              if (event.target.value !== '') void goTo(Number(event.target.value))
+            }}
+            className="h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-bg)] pr-9 pl-3 text-sm font-semibold text-[var(--mimbar-text)] outline-none hover:border-[var(--mimbar-accent)] focus:border-[var(--mimbar-accent)]"
+          >
+            {currentIndex < 0 && (
+              <option value="" disabled>
+                Pilih sesi untuk memulai…
+              </option>
+            )}
+            {items.map((item, index) => (
+              <option key={item.id} value={index}>
+                {index + 1}. {item.title}
+                {item.durationMin ? ` (${item.durationMin} mnt)` : ''}
+              </option>
+            ))}
+          </select>
+          <svg
+            viewBox="0 0 20 20"
+            className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--mimbar-text-muted)]"
+            fill="currentColor"
+          >
+            <path
+              d="M5.5 7.5 10 12l4.5-4.5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <div className="min-w-0">
+        <p className={`${label} mb-1`}>Berikutnya</p>
+        <p className="flex h-9 items-center truncate text-sm text-[var(--mimbar-text)]">
+          {upcoming ? (
+            upcoming.title
+          ) : (
+            <span className="text-[var(--mimbar-text-muted)]">— Sesi terakhir</span>
+          )}
+        </p>
+        {current?.note && (
+          <p className="truncate text-[11px] text-[var(--mimbar-text-muted)]">
+            Catatan: {current.note}
+          </p>
         )}
       </div>
+
+      {onEdit && (
+        <button type="button" className={`${ghostBtn} h-9 self-end px-3.5`} onClick={onEdit}>
+          Ubah rundown
+        </button>
+      )}
     </div>
   )
 }
