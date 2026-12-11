@@ -4,9 +4,11 @@ import { SlotMediaViewport } from '../../components/SlotMediaViewport'
 import { SlotViewerToolbar } from '../../components/SlotViewerToolbar'
 import { useSingleLayerTransition } from '../../hooks/use-single-layer-transition'
 import { OutputBackdrop } from '../../components/OutputBackdrop'
+import { OutputOverlay, useFreezableDto } from '../../components/OutputOverlay'
 
 export function ExternalOutputApp() {
-  const [dto, setDto] = useState<StageDto | null>(null)
+  const [liveDto, setDto] = useState<StageDto | null>(null)
+  const dto = useFreezableDto(liveDto)
   const activeSlots = dto ? dto.slots.filter((slot) => slot.active) : []
   const singleActiveSlot =
     activeSlots.find((slot) => slot.id === dto?.selectedSlotId && Boolean(slot.media)) ??
@@ -53,7 +55,7 @@ export function ExternalOutputApp() {
   const cellMap = new Map(dto.layout.cells.map((cell) => [cell.slotId, cell]))
 
   return (
-    <div className="flex h-screen w-screen flex-col bg-[var(--mimbar-output-bg)] text-[var(--mimbar-text)]">
+    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[var(--mimbar-output-bg)] text-[var(--mimbar-text)]">
       {dto.layoutMode === 'single' ? (
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <div
@@ -279,6 +281,7 @@ export function ExternalOutputApp() {
           })}
         </div>
       )}
+      <OutputOverlay overlay={dto.overlay} backgroundUrl={dto.desktopBackgroundUrl} />
     </div>
   )
 }

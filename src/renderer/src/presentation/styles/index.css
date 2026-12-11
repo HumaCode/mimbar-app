@@ -187,10 +187,12 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 240px;
-  height: 240px;
-  margin: -140px 0 0 -120px;
-  border: 2px solid rgba(249, 248, 244, 0.35);
+  /* Lebih besar dari emblem (layar 220×132 + penyangga) agar tidak pernah memotongnya. */
+  width: 340px;
+  height: 340px;
+  margin: -170px 0 0 -170px;
+  border: 2px solid rgba(249, 248, 244, 0.3);
+  pointer-events: none;
   border-radius: 9999px;
   animation: mimbar-splash-ring 2.4s ease-out infinite;
 }
@@ -200,11 +202,11 @@ body {
 
 @keyframes mimbar-splash-ring {
   from {
-    transform: scale(0.6);
-    opacity: 0.9;
+    transform: scale(0.95);
+    opacity: 0.85;
   }
   to {
-    transform: scale(1.6);
+    transform: scale(1.45);
     opacity: 0;
   }
 }
@@ -354,4 +356,187 @@ body {
   bottom: 16px;
   font-size: 11px;
   color: rgba(249, 248, 244, 0.5);
+}
+
+/* ===== Lapisan tayangan output ===== */
+.mimbar-fade-in {
+  animation: mimbar-fade-in 0.35s ease both;
+}
+
+@keyframes mimbar-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.mimbar-pulse {
+  animation: mimbar-pulse 1s ease-in-out infinite;
+}
+
+@keyframes mimbar-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.mimbar-ticker {
+  background: rgba(39, 39, 36, 0.86);
+  border-top: 4px solid #4c7c73;
+  padding: clamp(8px, 1.2vh, 18px) 0;
+}
+
+.mimbar-ticker__track {
+  display: inline-block;
+  padding-left: 100%;
+  white-space: nowrap;
+  color: #f9f8f4;
+  font-size: clamp(20px, 2.6vw, 48px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  animation: mimbar-ticker-scroll var(--ticker-duration, 20s) linear infinite;
+}
+
+@keyframes mimbar-ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Teks berjalan tetap bergerak walau pengguna memilih kurangi animasi: tanpa gerak, teks panjang tak terbaca. */
+@media (prefers-reduced-motion: reduce) {
+  .mimbar-ticker__track {
+    animation-duration: var(--ticker-duration, 20s) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Dekorasi latar splash: sinar, pola titik, bentuk geometris, dan gelombang */
+.mimbar-splash__rays {
+  position: absolute;
+  inset: -50%;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(249, 248, 244, 0.06) 0deg 6deg,
+    transparent 6deg 20deg
+  );
+  mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 55%);
+  animation: mimbar-splash-spin 60s linear infinite;
+}
+
+.mimbar-splash__grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(249, 248, 244, 0.22) 1.2px, transparent 1.6px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse at 50% 45%, transparent 18%, black 45%, transparent 85%);
+  animation: mimbar-splash-grid 18s linear infinite;
+}
+
+@keyframes mimbar-splash-grid {
+  to {
+    background-position: 26px 26px;
+  }
+}
+
+@keyframes mimbar-splash-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mimbar-splash__shape {
+  position: absolute;
+  opacity: 0.5;
+  animation: mimbar-splash-float ease-in-out infinite alternate;
+}
+
+.mimbar-splash__shape--square {
+  border: 2px solid rgba(249, 248, 244, 0.55);
+  border-radius: 6px;
+}
+.mimbar-splash__shape--circle {
+  border: 2px solid rgba(249, 248, 244, 0.5);
+  border-radius: 9999px;
+}
+.mimbar-splash__shape--triangle {
+  background: rgba(249, 248, 244, 0.28);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.mimbar-splash__shape--plus {
+  background:
+    linear-gradient(rgba(249, 248, 244, 0.7), rgba(249, 248, 244, 0.7)) center / 100% 3px no-repeat,
+    linear-gradient(rgba(249, 248, 244, 0.7), rgba(249, 248, 244, 0.7)) center / 3px 100% no-repeat;
+}
+/* Kartu "slide" kecil: mengingatkan pada materi presentasi */
+.mimbar-splash__shape--slide {
+  border-radius: 8px;
+  background:
+    linear-gradient(rgba(249, 248, 244, 0.5), rgba(249, 248, 244, 0.5)) 12% 72% / 55% 6% no-repeat,
+    linear-gradient(rgba(249, 248, 244, 0.35), rgba(249, 248, 244, 0.35)) 12% 52% / 35% 6% no-repeat,
+    rgba(249, 248, 244, 0.1);
+  border: 1.5px solid rgba(249, 248, 244, 0.4);
+  box-shadow: 0 10px 30px rgba(15, 30, 27, 0.2);
+}
+
+@keyframes mimbar-splash-float {
+  from {
+    transform: translate(0, 0) rotate(-8deg);
+  }
+  to {
+    transform: translate(18px, -26px) rotate(14deg);
+  }
+}
+
+.mimbar-splash__waves {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 22vh;
+  animation: mimbar-splash-waves 14s linear infinite;
+}
+
+.mimbar-splash__wave--back {
+  fill: rgba(31, 54, 50, 0.35);
+}
+.mimbar-splash__wave--front {
+  fill: rgba(31, 54, 50, 0.5);
+}
+
+@keyframes mimbar-splash-waves {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Ilustrasi panduan: file diseret ke kartu slot */
+.mimbar-guide-drag {
+  animation: mimbar-guide-drag 3.2s ease-in-out infinite;
+}
+
+@keyframes mimbar-guide-drag {
+  0%,
+  10% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  55%,
+  70% {
+    transform: translate(62px, 34px);
+    opacity: 1;
+  }
+  85% {
+    transform: translate(62px, 34px) scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
 }

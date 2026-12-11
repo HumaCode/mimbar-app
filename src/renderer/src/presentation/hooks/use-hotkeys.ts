@@ -24,6 +24,9 @@ export function useHotkeys(): void {
   const toggleSelectedSlotVideo = useStageStore((state) => state.toggleSelectedSlotVideo)
   const stepSelectedSlotZoom = useStageStore((state) => state.stepSelectedSlotZoom)
   const resetSelectedSlotView = useStageStore((state) => state.resetSelectedSlotView)
+  const blankFreezeEnabled = useStageStore((state) => state.show.features.blankFreeze)
+  const toggleBlank = useStageStore((state) => state.toggleBlank)
+  const toggleFreeze = useStageStore((state) => state.toggleFreeze)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -92,6 +95,18 @@ export function useHotkeys(): void {
           event.preventDefault()
           resetSelectedSlotView()
           break
+        case 'b':
+        case 'B':
+          if (!blankFreezeEnabled) break
+          event.preventDefault()
+          toggleBlank()
+          break
+        case 'z':
+        case 'Z':
+          if (!blankFreezeEnabled) break
+          event.preventDefault()
+          toggleFreeze()
+          break
       }
     }
 
@@ -100,6 +115,9 @@ export function useHotkeys(): void {
       window.removeEventListener('keydown', handleKeyDown, { capture: true })
     }
   }, [
+    blankFreezeEnabled,
+    toggleBlank,
+    toggleFreeze,
     closeOutput,
     outputOpen,
     resetSelectedSlotView,

@@ -2,7 +2,9 @@ import { create } from 'zustand'
 import { pauseAudio as pauseAudioUseCase } from '../../application/use-cases/audio-channel'
 import { createAppContainer, type AppContainer } from '../../composition-root'
 import { Stage } from '../../domain/entities/stage'
+import { deriveOverlay, loadShowState } from './show-state'
 import { createAudioActions } from './slices/audio-actions'
+import { createShowActions } from './slices/show-actions'
 import { createSlotActions } from './slices/slot-actions'
 import { createSystemActions } from './slices/system-actions'
 import {
@@ -26,6 +28,7 @@ export function createStageStore(customContainer?: AppContainer) {
   const slotVideoSeeks: Record<string, { time: number; seq: number }> = {}
   let videoSeekSeq = 0
   let readState: (() => StageStoreState) | null = null
+  const initialShow = loadShowState()
 
   const buildDto = (nextStage: Stage, customBg: string | null, wallpaperBg: string | null) =>
     buildStageDtoWithEphemeral({
@@ -35,6 +38,7 @@ export function createStageStore(customContainer?: AppContainer) {
       wallpaperBg,
       slotScrollPositions,
       slotVideoSeeks,
+      overlay: deriveOverlay(readState?.().show ?? initialShow),
     })
 
   const commit = (setFn: StoreSet, nextStage: Stage): void => {
@@ -93,6 +97,7 @@ export function createStageStore(customContainer?: AppContainer) {
       youtubeDownloads: {},
       slotLinkTasks: {},
       errorMessage: null,
+      show: initialShow,
 
       clearError: () => set({ errorMessage: null }),
       clearMissingFilesWarning: () => set({ missingFilesWarning: [] }),
@@ -100,6 +105,7 @@ export function createStageStore(customContainer?: AppContainer) {
       ...createSlotActions(ctx),
       ...createAudioActions(ctx),
       ...createSystemActions(ctx),
+      ...createShowActions(ctx),
     }
   })
 

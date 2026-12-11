@@ -50,6 +50,18 @@ export interface AudioChannelDto {
   loop: boolean
 }
 
+/** Lapisan tayangan di atas materi (teks berjalan, hitung mundur, timer, blank/freeze). */
+export interface OverlayDto {
+  /** Layar dikosongkan; 'black' menutup semuanya, 'background' menampilkan latar/banner. */
+  blank: { mode: 'black' | 'background' } | null
+  /** Output menahan tampilan materi terakhir. */
+  freeze: boolean
+  ticker: { text: string; speed: 'slow' | 'normal' | 'fast' } | null
+  countdown: { label: string; endsAt: number } | null
+  /** Timer pembicara yang ditampilkan di output; endsAt null berarti sedang dijeda. */
+  speakerTimer: { endsAt: number | null; remainingMs: number } | null
+}
+
 export interface StageDto {
   slots: SlotDto[]
   selectedSlotId: string
@@ -59,6 +71,7 @@ export interface StageDto {
   layoutMode: LayoutMode
   layout: StageLayout
   desktopBackgroundUrl?: string | null
+  overlay?: OverlayDto
 }
 
 export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): StageDto {

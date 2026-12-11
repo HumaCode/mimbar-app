@@ -4,10 +4,11 @@ import { SlotViewerToolbar, VideoSeekbar } from '../../components/SlotViewerTool
 import { useSingleLayerTransition } from '../../hooks/use-single-layer-transition'
 import { useStageStore } from '../../store/stage.store'
 import { OutputBackdrop } from '../../components/OutputBackdrop'
+import { OutputOverlay, useFreezableDto } from '../../components/OutputOverlay'
 
 export function OutputView() {
   const [bottomHudOpen, setBottomHudOpen] = useState(false)
-  const dto = useStageStore((state) => state.dto)
+  const dto = useFreezableDto(useStageStore((state) => state.dto))
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const toggleSlot = useStageStore((state) => state.toggleSlot)
   const selectSlot = useStageStore((state) => state.selectSlot)
@@ -39,7 +40,7 @@ export function OutputView() {
       role="dialog"
       aria-modal="true"
       aria-label="Layar output MIMBAR"
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--mimbar-output-bg)] text-[var(--mimbar-text)]"
+      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[var(--mimbar-output-bg)] text-[var(--mimbar-text)]"
     >
       {/* Area grid / transisi materi */}
       {dto.layoutMode === 'single' ? (
@@ -211,11 +212,13 @@ export function OutputView() {
         </div>
       )}
 
+      <OutputOverlay overlay={dto.overlay} backgroundUrl={dto.desktopBackgroundUrl} />
+
       {/* Zona hover bawah: tersembunyi secara default, muncul interaktif saat diarahkan kursor */}
       <div
         onMouseEnter={() => setBottomHudOpen(true)}
         onMouseLeave={() => setBottomHudOpen(false)}
-        className="fixed inset-x-0 bottom-0 z-50 flex min-h-12 items-end justify-center px-4 pb-5"
+        className="fixed inset-x-0 bottom-0 z-[80] flex min-h-12 items-end justify-center px-4 pb-5"
       >
         <div
           className={`flex max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)]/95 px-4 py-2.5 shadow-md backdrop-blur-sm transition-all duration-200 ${

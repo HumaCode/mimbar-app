@@ -4,6 +4,7 @@ import type { AppContainer } from '../../composition-root'
 import type { Preset } from '../../domain/entities/preset'
 import type { Stage } from '../../domain/entities/stage'
 import type { LayoutMode } from '../../domain/services/layout-calculator'
+import type { BlankMode, ShowFeatures, ShowState, TickerSpeed } from './show-state'
 
 export interface AudioDeviceOption {
   deviceId: string
@@ -45,6 +46,10 @@ export interface StageStoreState {
   setSlotAudioDevice: (slotId: string, deviceId?: string) => Promise<void>
   stepSelectedSlotVolume: (delta: number) => void
   assignMedia: (slotId: string) => Promise<void>
+  /** Mengosongkan materi slot tanpa menghapus slotnya. */
+  clearSlotMedia: (slotId: string) => Promise<void>
+  /** Mengisi slot dari file yang di-drag & drop; false bila format tidak didukung. */
+  assignDroppedMedia: (slotId: string, file: File) => Promise<boolean>
   assignMediaFromLink: (slotId: string, url: string) => Promise<boolean>
   downloadSlotYouTubeVideo: (slotId: string, videoId: string, title: string) => Promise<void>
   setSlotPdfTotalPages: (slotId: string, totalPages: number) => void
@@ -96,6 +101,25 @@ export interface StageStoreState {
   loadPresetById: (id: string) => Promise<boolean>
   deletePresetById: (id: string) => Promise<void>
   handleRemoteCommand: (command: RemoteCommand) => Promise<void>
+  /** Fitur tayangan opsional (teks berjalan, hitung mundur, timer pembicara, blank/freeze). */
+  show: ShowState
+  setShowFeature: (feature: keyof ShowFeatures, enabled: boolean) => void
+  toggleBlank: () => void
+  setBlankMode: (mode: BlankMode) => void
+  toggleFreeze: () => void
+  setTickerText: (text: string) => void
+  setTickerSpeed: (speed: TickerSpeed) => void
+  setTickerVisible: (visible: boolean) => void
+  setCountdownLabel: (label: string) => void
+  startCountdown: (minutes: number) => void
+  adjustCountdown: (deltaMinutes: number) => void
+  stopCountdown: () => void
+  setSpeakerDuration: (minutes: number) => void
+  startSpeakerTimer: () => void
+  pauseSpeakerTimer: () => void
+  resetSpeakerTimer: () => void
+  adjustSpeakerTimer: (deltaMinutes: number) => void
+  setSpeakerShowOnOutput: (show: boolean) => void
 }
 
 export type StoreSet = (

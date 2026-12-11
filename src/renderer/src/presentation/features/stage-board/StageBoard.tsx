@@ -1,6 +1,7 @@
 import { MAX_SLOTS } from '../../../domain/entities/stage'
 import type { LayoutMode } from '../../../domain/services/layout-calculator'
 import { useStageStore } from '../../store/stage.store'
+import { ShowControlsPanel } from '../show-controls/ShowControlsPanel'
 import { SlotCard } from '../slot-card/SlotCard'
 
 const LAYOUT_OPTIONS: Array<{ value: LayoutMode; label: string }> = [
@@ -48,6 +49,8 @@ export function StageBoard() {
           ))}
         </div>
       </div>
+
+      <ShowControlsPanel />
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {slots.map((slot, index) => (

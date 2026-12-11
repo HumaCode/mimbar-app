@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import {
   IPC_CHANNELS,
   type DisplayInfo,
@@ -12,6 +12,11 @@ const mimbarApi: MimbarApi = {
   getAppVersion: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_VERSION),
   getDesktopWallpaper: () => ipcRenderer.invoke(IPC_CHANNELS.APP_GET_DESKTOP_WALLPAPER),
   pickMedia: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_MEDIA),
+  authorizeDroppedMedia: async (file) => {
+    const filePath = webUtils.getPathForFile(file)
+    if (!filePath) return null
+    return ipcRenderer.invoke(IPC_CHANNELS.MEDIA_AUTHORIZE_DROPPED, filePath)
+  },
   pickBackgroundImage: () => ipcRenderer.invoke(IPC_CHANNELS.DIALOG_PICK_BACKGROUND),
   getCustomBackground: () => ipcRenderer.invoke(IPC_CHANNELS.BACKGROUND_GET),
   clearCustomBackground: () => ipcRenderer.invoke(IPC_CHANNELS.BACKGROUND_CLEAR),

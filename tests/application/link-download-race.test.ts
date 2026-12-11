@@ -78,3 +78,31 @@ describe('assignMediaFromLink', () => {
     expect(store.getState().slotLinkTasks[slotId]).toBeUndefined()
   })
 })
+
+describe('clearSlotMedia', () => {
+  it('mengosongkan materi tanpa menghapus slot dan melepas pemutar media', async () => {
+    const { store } = setup()
+    const slotId = store.getState().stage.slots[0].id.value
+    const media = MediaSource.create({
+      type: 'pdf',
+      fileName: 'paparan.pdf',
+      location: 'media://local/file?path=paparan.pdf',
+    })
+    store.setState({ stage: store.getState().stage.assignMedia(SlotId.create(slotId), media) })
+    const slotCount = store.getState().stage.slots.length
+    const dispose = vi.fn()
+    ;(store.getState().container.mediaPlayer as unknown as { dispose: typeof dispose }).dispose =
+      dispose
+
+    await store.getState().clearSlotMedia(slotId)
+
+    const slot = store.getState().stage.slots[0]
+    expect(slot.media).toBeUndefined()
+    expect(slot.active).toBe(false)
+    expect(slot.page).toBe(1)
+    expect(store.getState().stage.slots).toHaveLength(slotCount)
+    expect(store.getState().dto.slots[0].media).toBeUndefined()
+    expect(dispose).toHaveBeenCalledWith(slotId)
+    expect(store.getState().errorMessage).toBeNull()
+  })
+})

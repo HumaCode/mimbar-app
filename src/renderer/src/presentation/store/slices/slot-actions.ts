@@ -19,7 +19,7 @@ import {
   setSlotZoom as setSlotZoomUseCase,
   stepSlotZoom as stepSlotZoomUseCase,
 } from '../../../application/use-cases/update-slot-view'
-import { MediaSource } from '../../../domain/value-objects/media-source'
+import { inferMediaTypeFromFileName, MediaSource } from '../../../domain/value-objects/media-source'
 import { SlotId } from '../../../domain/value-objects/slot-id'
 import { formatStoreError } from '../stage-store.helpers'
 import type { StageStoreState, StoreRuntimeContext } from '../stage-store.types'
@@ -37,6 +37,8 @@ type SlotActionKeys =
   | 'setSlotAudioDevice'
   | 'stepSelectedSlotVolume'
   | 'assignMedia'
+  | 'assignDroppedMedia'
+  | 'clearSlotMedia'
   | 'assignMediaFromLink'
   | 'downloadSlotYouTubeVideo'
   | 'setSlotPdfTotalPages'
@@ -199,6 +201,68 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
         commit(set, nextStage)
       } catch (error) {
         set({ errorMessage: formatStoreError(error) })
+      }
+    },
+
+    clearSlotMedia: async (slotId) => {
+      try {
+        const id = SlotId.create(slotId)
+        if (!hasSlot(slotId) || !get().stage.getSlot(id).media) return
+        await container.mediaPlayer.dispose(slotId)
+        const nextStage = get().stage.clearSlotMedia(id)
+        delete slotVideoSeeks[slotId]
+        delete slotScrollPositions[slotId]
+        set((state) => {
+          const { [slotId]: _removed, ...restMetrics } = state.videoMetrics
+          return { videoMetrics: restMetrics }
+        })
+        commit(set, nextStage)
+      } catch (error) {
+        set({ errorMessage: formatStoreError(error) })
+      }
+    },
+
+    assignDroppedMedia: async (slotId, file) => {
+      try {
+        let media: MediaSource | null = null
+        if (typeof window !== 'undefined' && window.mimbarApi) {
+          const picked = await window.mimbarApi.authorizeDroppedMedia(file)
+          if (picked) {
+            media = MediaSource.create({
+              type: picked.mediaType,
+              fileName: picked.fileName,
+              location: picked.location,
+            })
+          }
+        } else if (/\.(pdf|png|jpe?g|webp|gif|bmp|mp4|webm|mov|mkv|m4v)$/i.test(file.name)) {
+          media = MediaSource.create({
+            type: inferMediaTypeFromFileName(file.name),
+            fileName: file.name,
+            location: URL.createObjectURL(file),
+          })
+        }
+        if (!media) {
+          set({
+            errorMessage: `Format "${file.name}" tidak didukung. Gunakan PDF, gambar, atau video.`,
+          })
+          return false
+        }
+        const nextStage = await assignMediaUseCase(
+          get().stage,
+          slotId,
+          { filePicker: container.filePicker, mediaPlayer: container.mediaPlayer },
+          media,
+        )
+        delete slotVideoSeeks[slotId]
+        set((state) => {
+          const { [slotId]: _removed, ...restMetrics } = state.videoMetrics
+          return { videoMetrics: restMetrics }
+        })
+        commit(set, nextStage)
+        return true
+      } catch (error) {
+        set({ errorMessage: formatStoreError(error) })
+        return false
       }
     },
 

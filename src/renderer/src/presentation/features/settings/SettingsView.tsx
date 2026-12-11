@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useStageStore } from '../../store/stage.store'
 import { OutputBackdrop } from '../../components/OutputBackdrop'
+import { RemoteQrCode } from './RemoteQrCode'
+import { ShowFeaturesSettings } from './ShowFeaturesSettings'
 
 export function SettingsView() {
   const [refreshingDisplays, setRefreshingDisplays] = useState(false)
@@ -11,6 +13,7 @@ export function SettingsView() {
   const [wallpaperStatusNote, setWallpaperStatusNote] = useState<string | null>(null)
   const [appVersion, setAppVersion] = useState<string | null>(null)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
+  const [selectedQrUrl, setSelectedQrUrl] = useState<string | null>(null)
 
   const dto = useStageStore((state) => state.dto)
   const displays = useStageStore((state) => state.displays)
@@ -18,6 +21,11 @@ export function SettingsView() {
   const audioDevices = useStageStore((state) => state.audioDevices)
   const channelAudioDeviceId = useStageStore((state) => state.channelAudioDeviceId)
   const remoteStatus = useStageStore((state) => state.remoteStatus)
+  // QR default: alamat LAN pertama (127.0.0.1 tidak bisa dibuka dari HP).
+  const qrUrl =
+    selectedQrUrl && remoteStatus.urls.includes(selectedQrUrl)
+      ? selectedQrUrl
+      : (remoteStatus.urls.find((url) => !url.includes('://127.0.0.1')) ?? null)
   const customBackgroundUrl = useStageStore((state) => state.customBackgroundUrl)
 
   const setTargetDisplayId = useStageStore((state) => state.setTargetDisplayId)
@@ -100,6 +108,8 @@ export function SettingsView() {
             </p>
           </div>
         </div>
+
+        <ShowFeaturesSettings />
 
         {/* Latar Belakang Output saat slot kosong */}
         <div className="rounded-2xl border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] p-5">
@@ -222,27 +232,43 @@ export function SettingsView() {
                 Server aktif pada port {remoteStatus.port} ({remoteStatus.connectedClients}{' '}
                 perangkat terhubung)
               </p>
-              <ul className="mt-2 space-y-1.5 text-[var(--mimbar-text-muted)]">
-                {remoteStatus.urls.map((url) => (
-                  <li key={url} className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-[var(--mimbar-accent)]">{url}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(url).then(() => {
-                          setCopiedUrl(url)
-                          window.setTimeout(() => {
-                            setCopiedUrl((prev) => (prev === url ? null : prev))
-                          }, 1500)
-                        })
-                      }}
-                      className="cursor-pointer rounded-md border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--mimbar-text)] hover:bg-[var(--mimbar-surface)]"
-                    >
-                      {copiedUrl === url ? 'Tersalin' : 'Salin'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <div className="mt-3 flex flex-wrap items-start gap-4">
+                {qrUrl && <RemoteQrCode url={qrUrl} />}
+                <ul className="min-w-0 flex-1 space-y-1.5 text-[var(--mimbar-text-muted)]">
+                  {remoteStatus.urls.map((url) => (
+                    <li key={url} className="flex flex-wrap items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        title="Tampilkan QR untuk alamat ini"
+                        onClick={() => setSelectedQrUrl(url)}
+                        className={`cursor-pointer break-all rounded px-1 text-left font-mono text-xs text-[var(--mimbar-accent)] hover:underline ${
+                          url === qrUrl ? 'bg-[var(--mimbar-accent-soft)]' : ''
+                        }`}
+                      >
+                        {url}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(url).then(() => {
+                            setCopiedUrl(url)
+                            window.setTimeout(() => {
+                              setCopiedUrl((prev) => (prev === url ? null : prev))
+                            }, 1500)
+                          })
+                        }}
+                        className="cursor-pointer rounded-md border border-[var(--mimbar-border)] bg-[var(--mimbar-card)] px-2 py-0.5 text-[11px] font-medium text-[var(--mimbar-text)] hover:bg-[var(--mimbar-surface)]"
+                      >
+                        {copiedUrl === url ? 'Tersalin' : 'Salin'}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <p className="mt-3 text-[11px] text-[var(--mimbar-text-muted)]">
+                Klik alamat lain untuk mengganti QR jika laptop terhubung ke lebih dari satu
+                jaringan.
+              </p>
             </div>
           )}
         </div>

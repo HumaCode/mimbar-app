@@ -51,6 +51,26 @@ const LAYOUTS: { label: string; tiles: Rect[] }[] = [
 const TILE_TONES = ['#f9f8f4', '#dceae6', '#cfe0db', '#e8f1ee']
 const TITLE = 'MIMBAR'
 
+/** Bentuk geometris dekoratif di tepi layar (jauh dari emblem di tengah). */
+const SHAPES: Array<{
+  kind: 'square' | 'circle' | 'plus' | 'triangle' | 'slide'
+  top: string
+  left: string
+  size: number
+  delay: number
+  duration: number
+}> = [
+  { kind: 'slide', top: '12%', left: '8%', size: 92, delay: 0, duration: 14 },
+  { kind: 'circle', top: '70%', left: '12%', size: 54, delay: -3, duration: 11 },
+  { kind: 'plus', top: '24%', left: '30%', size: 26, delay: -1, duration: 9 },
+  { kind: 'square', top: '78%', left: '36%', size: 34, delay: -5, duration: 13 },
+  { kind: 'triangle', top: '16%', left: '74%', size: 46, delay: -2, duration: 12 },
+  { kind: 'slide', top: '66%', left: '82%', size: 110, delay: -6, duration: 16 },
+  { kind: 'plus', top: '48%', left: '91%', size: 22, delay: -4, duration: 10 },
+  { kind: 'circle', top: '8%', left: '52%', size: 18, delay: -7, duration: 9 },
+  { kind: 'square', top: '40%', left: '4%', size: 24, delay: -2.5, duration: 10 },
+]
+
 const PARTICLES = Array.from({ length: 18 }, (_, i) => ({
   left: (i * 53) % 100,
   size: 3 + ((i * 7) % 5),
@@ -129,6 +149,39 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
       <div className="mimbar-splash__blob mimbar-splash__blob--a" />
       <div className="mimbar-splash__blob mimbar-splash__blob--b" />
       <div className="mimbar-splash__blob mimbar-splash__blob--c" />
+      <div className="mimbar-splash__rays" />
+      <div className="mimbar-splash__grid" />
+
+      {SHAPES.map((shape, i) => (
+        <span
+          key={`shape-${i}`}
+          className={`mimbar-splash__shape mimbar-splash__shape--${shape.kind}`}
+          style={{
+            top: shape.top,
+            left: shape.left,
+            width: shape.size,
+            height: shape.kind === 'slide' ? shape.size * 0.62 : shape.size,
+            animationDelay: `${shape.delay}s`,
+            animationDuration: `${shape.duration}s`,
+          }}
+        />
+      ))}
+
+      <svg
+        className="mimbar-splash__waves"
+        viewBox="0 0 1440 200"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <path
+          className="mimbar-splash__wave mimbar-splash__wave--back"
+          d="M0 120 C 240 60 480 180 720 120 C 960 60 1200 180 1440 120 L 1440 200 L 0 200 Z"
+        />
+        <path
+          className="mimbar-splash__wave mimbar-splash__wave--front"
+          d="M0 150 C 240 110 480 190 720 150 C 960 110 1200 190 1440 150 L 1440 200 L 0 200 Z"
+        />
+      </svg>
 
       {PARTICLES.map((p, i) => (
         <span

@@ -30,6 +30,7 @@ function ControlApp() {
 
   const [activeTab, setActiveTab] = useState<NavTab>('panggung')
   const [showSplash, setShowSplash] = useState(true)
+  const blankFreezeEnabled = useStageStore((state) => state.show.features.blankFreeze)
   const dto = useStageStore((state) => state.dto)
   const targetDisplayId = useStageStore((state) => state.targetDisplayId)
   const errorMessage = useStageStore((state) => state.errorMessage)
@@ -42,6 +43,19 @@ function ControlApp() {
   const handleDisplaysChanged = useStageStore((state) => state.handleDisplaysChanged)
   const refreshDesktopWallpaper = useStageStore((state) => state.refreshDesktopWallpaper)
   const handleRemoteCommand = useStageStore((state) => state.handleRemoteCommand)
+
+  // Cegah Electron membuka file yang dilepas di luar kartu slot (navigasi ke file:// ).
+  useEffect(() => {
+    const block = (event: DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault()
+    }
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
+    return () => {
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
+    }
+  }, [])
 
   useEffect(() => {
     void refreshDisplays()
@@ -123,6 +137,7 @@ function ControlApp() {
           <p>← / →: Halaman PDF</p>
           <p>↑ / ↓: Volume slot</p>
           <p>F / Esc: Output</p>
+          {blankFreezeEnabled && <p>B / Z: Blank / Freeze</p>}
         </div>
       </aside>
 
@@ -212,7 +227,7 @@ function ControlApp() {
 
         {activeTab === 'pengaturan' && <SettingsView />}
 
-        {activeTab === 'panduan' && <GuideView />}
+        {activeTab === 'panduan' && <GuideView onNavigate={(tab) => setActiveTab(tab)} />}
       </div>
 
       <OutputView />

@@ -30,6 +30,10 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   const setSlotVolume = useStageStore((state) => state.setSlotVolume)
   const assignMedia = useStageStore((state) => state.assignMedia)
   const assignMediaFromLink = useStageStore((state) => state.assignMediaFromLink)
+  const assignDroppedMedia = useStageStore((state) => state.assignDroppedMedia)
+  const clearSlotMedia = useStageStore((state) => state.clearSlotMedia)
+  const [dragDepth, setDragDepth] = useState(0)
+  const isFileDrag = (event: React.DragEvent) => event.dataTransfer.types.includes('Files')
   const slotLinkTask = useStageStore((state) => state.slotLinkTasks[slot.id])
   const removeSlot = useStageStore((state) => state.removeSlot)
 
@@ -67,7 +71,30 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
   return (
     <article
       onClick={() => selectSlot(slot.id)}
-      className={`flex flex-col rounded-2xl border bg-[var(--mimbar-card)] p-4 transition-colors ${
+      onDragEnter={(event) => {
+        if (!isFileDrag(event)) return
+        event.preventDefault()
+        setDragDepth((depth) => depth + 1)
+      }}
+      onDragOver={(event) => {
+        if (!isFileDrag(event)) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = slotLinkTask ? 'none' : 'copy'
+      }}
+      onDragLeave={(event) => {
+        if (!isFileDrag(event)) return
+        setDragDepth((depth) => Math.max(0, depth - 1))
+      }}
+      onDrop={(event) => {
+        if (!isFileDrag(event)) return
+        event.preventDefault()
+        setDragDepth(0)
+        const file = event.dataTransfer.files[0]
+        if (!file || slotLinkTask) return
+        selectSlot(slot.id)
+        void assignDroppedMedia(slot.id, file)
+      }}
+      className={`relative flex flex-col rounded-2xl border bg-[var(--mimbar-card)] p-4 transition-colors ${
         slot.active
           ? 'border-[var(--mimbar-accent)] ring-2 ring-[var(--mimbar-accent-soft)]'
           : selected
@@ -75,6 +102,17 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
             : 'border-[var(--mimbar-border)]'
       }`}
     >
+      {dragDepth > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-[var(--mimbar-accent)] bg-[var(--mimbar-accent-soft)]/90 text-center">
+          <span className="text-2xl text-[var(--mimbar-accent)]">⤓</span>
+          <span className="text-sm font-semibold text-[var(--mimbar-text)]">
+            Lepas untuk mengisi {slot.name}
+          </span>
+          <span className="text-[11px] text-[var(--mimbar-text-muted)]">
+            PDF, gambar, atau video
+          </span>
+        </div>
+      )}
       {/* Baris atas: nomor pintasan, nama (bisa diedit), dan saklar aktif */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -258,7 +296,7 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
             Belum ada materi dipilih
           </span>
           <span className="mt-1 text-[11px] text-[var(--mimbar-text-muted)]">
-            Klik di sini untuk memilih PDF, gambar, atau video
+            Klik atau seret file PDF, gambar, atau video ke sini
           </span>
         </button>
       )}
@@ -331,6 +369,29 @@ export function SlotCard({ slot, index, selected, canRemove }: SlotCardProps) {
         >
           {slot.media ? 'Ganti file' : 'Pilih file'}
         </button>
+
+        {slot.media && (
+          <button
+            type="button"
+            disabled={Boolean(slotLinkTask)}
+            title="Kosongkan materi slot ini (slot tetap ada)"
+            onClick={(event) => {
+              event.stopPropagation()
+              if (
+                slot.active &&
+                !window.confirm(
+                  `${slot.name} sedang tayang di layar. Kosongkan materinya sekarang?`,
+                )
+              ) {
+                return
+              }
+              void clearSlotMedia(slot.id)
+            }}
+            className="rounded-lg border border-[var(--mimbar-border)] bg-[var(--mimbar-surface)] px-2.5 py-1.5 text-xs font-medium text-red-700 transition-colors hover:border-red-300 hover:bg-red-50 disabled:opacity-60"
+          >
+            Kosongkan
+          </button>
+        )}
 
         <button
           type="button"

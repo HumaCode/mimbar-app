@@ -103,6 +103,7 @@ export const IPC_CHANNELS = {
   APP_GET_DESKTOP_WALLPAPER: 'app:get-desktop-wallpaper',
   DIALOG_PICK_MEDIA: 'dialog:pick-media',
   DIALOG_PICK_BACKGROUND: 'dialog:pick-background',
+  MEDIA_AUTHORIZE_DROPPED: 'media:authorize-dropped',
   BACKGROUND_GET: 'background:get',
   BACKGROUND_CLEAR: 'background:clear',
   DIALOG_PICK_AUDIO: 'dialog:pick-audio',
@@ -137,6 +138,8 @@ export interface MimbarApi {
   getAppVersion: () => Promise<string>
   getDesktopWallpaper: () => Promise<string | null>
   pickMedia: () => Promise<PickedMediaResult | null>
+  /** Mengizinkan file materi yang di-drag & drop dari Explorer; null bila formatnya tidak didukung. */
+  authorizeDroppedMedia: (file: File) => Promise<PickedMediaResult | null>
   /** Memilih gambar atau video latar output; pilihan disimpan dan bertahan setelah restart. */
   pickBackgroundImage: () => Promise<PickedMediaResult | null>
   getCustomBackground: () => Promise<PickedMediaResult | null>

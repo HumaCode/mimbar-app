@@ -200,6 +200,11 @@ export class Stage {
     return this.mapSlot(id, (slot) => slot.assignMedia(media))
   }
 
+  /** Mengosongkan materi slot; slot tetap ada dan kembali ke status siaga. */
+  clearSlotMedia(id: SlotId): Stage {
+    return this.mapSlot(id, (slot) => slot.clearMedia())
+  }
+
   setSlotPdfPage(id: SlotId, page: number): Stage {
     return this.mapSlot(id, (slot) => slot.setPage(page))
   }
