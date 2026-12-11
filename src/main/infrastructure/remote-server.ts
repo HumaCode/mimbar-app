@@ -1,10 +1,19 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { networkInterfaces } from 'node:os'
 import type { RemoteCommand, RemoteServerStatus } from '@shared/ipc-contract'
+import { parseRemoteCommand } from './remote-command-schema'
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+/** Batas payload satu frame dari klien; perintah remote hanya beberapa ratus byte. */
+export const MAX_CLIENT_FRAME_PAYLOAD = 64 * 1024
+
+export class WsFrameTooLargeError extends Error {
+  constructor(readonly payloadLength: number) {
+    super(`Frame WebSocket terlalu besar: ${payloadLength} byte`)
+  }
+}
 
 export class RemoteControlServer {
   private server: Server | null = null
@@ -12,6 +21,12 @@ export class RemoteControlServer {
   private readonly clients = new Set<Duplex>()
   private lastState: unknown = null
   private onCommand: ((command: RemoteCommand) => void) | null = null
+  private token = ''
+
+  /** Token akses sesi saat ini; dibuat ulang setiap server dinyalakan. */
+  getToken(): string {
+    return this.token
+  }
 
   setOnCommand(handler: (command: RemoteCommand) => void): void {
     this.onCommand = handler
@@ -21,7 +36,7 @@ export class RemoteControlServer {
     return {
       running: this.server !== null,
       port: this.port,
-      urls: this.server ? getLocalIpv4Urls(this.port) : [],
+      urls: this.server ? getLocalIpv4Urls(this.port, this.token) : [],
       connectedClients: this.clients.size,
     }
   }
@@ -31,6 +46,7 @@ export class RemoteControlServer {
       return this.getStatus()
     }
 
+    this.token = randomBytes(12).toString('hex')
     const server = createServer((req, res) => this.handleHttp(req, res))
     server.on('upgrade', (req, socket) => this.handleUpgrade(req, socket))
 
@@ -71,6 +87,7 @@ export class RemoteControlServer {
         current.close(() => resolve())
       })
     }
+    this.token = ''
 
     return this.getStatus()
   }
@@ -87,8 +104,28 @@ export class RemoteControlServer {
     }
   }
 
+  private isAuthorized(req: IncomingMessage): boolean {
+    if (!this.token) return false
+    let provided: string | null = null
+    try {
+      provided = new URL(req.url ?? '/', 'http://localhost').searchParams.get('token')
+    } catch {
+      return false
+    }
+    if (!provided) return false
+    const a = Buffer.from(provided, 'utf-8')
+    const b = Buffer.from(this.token, 'utf-8')
+    return a.length === b.length && timingSafeEqual(a, b)
+  }
+
   private handleHttp(req: IncomingMessage, res: ServerResponse): void {
-    if (req.url === '/' || req.url === '/index.html') {
+    const pathname = (req.url ?? '/').split('?')[0]
+    if (pathname === '/' || pathname === '/index.html') {
+      if (!this.isAuthorized(req)) {
+        res.writeHead(401, { 'Content-Type': 'text/plain; charset=utf-8' })
+        res.end('Akses ditolak: gunakan URL lengkap (dengan token) dari menu Pengaturan MIMBAR.')
+        return
+      }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       res.end(REMOTE_HTML)
       return
@@ -101,6 +138,10 @@ export class RemoteControlServer {
     const key = req.headers['sec-websocket-key']
     if (!key) {
       socket.destroy()
+      return
+    }
+    if (!this.isAuthorized(req)) {
+      socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n')
       return
     }
 
@@ -126,7 +167,16 @@ export class RemoteControlServer {
     socket.on('data', (chunk: Buffer) => {
       buffer = Buffer.concat([buffer, chunk])
       while (buffer.length >= 2) {
-        const parsed = decodeWsFrame(buffer)
+        let parsed: ReturnType<typeof decodeWsFrame>
+        try {
+          parsed = decodeWsFrame(buffer, MAX_CLIENT_FRAME_PAYLOAD)
+        } catch {
+          // 1009 = Message Too Big
+          socket.end(encodeWsControlFrame(0x8, Buffer.from([0x03, 0xf1])))
+          buffer = Buffer.alloc(0)
+          this.clients.delete(socket)
+          return
+        }
         if (!parsed) break
         buffer = buffer.subarray(parsed.consumed)
 
@@ -140,8 +190,8 @@ export class RemoteControlServer {
         }
         if (parsed.opcode === 0x1) {
           try {
-            const command = JSON.parse(parsed.payload.toString('utf-8')) as RemoteCommand
-            this.onCommand?.(command)
+            const command = parseRemoteCommand(JSON.parse(parsed.payload.toString('utf-8')))
+            if (command) this.onCommand?.(command)
           } catch {
             // Abaikan pesan JSON yang tidak valid
           }
@@ -184,6 +234,7 @@ function encodeWsControlFrame(opcode: number, payload: Buffer): Buffer {
 
 export function decodeWsFrame(
   buffer: Buffer,
+  maxPayload = Number.POSITIVE_INFINITY,
 ): { opcode: number; payload: Buffer; consumed: number } | null {
   if (buffer.length < 2) return null
   const firstByte = buffer[0]
@@ -201,6 +252,10 @@ export function decodeWsFrame(
     if (buffer.length < 10) return null
     payloadLength = Number(buffer.readBigUInt64BE(2))
     offset = 10
+  }
+
+  if (payloadLength > maxPayload) {
+    throw new WsFrameTooLargeError(payloadLength)
   }
 
   const maskSize = masked ? 4 : 0
@@ -226,18 +281,19 @@ function sanitizeRemoteState(state: unknown): unknown {
   return rest
 }
 
-function getLocalIpv4Urls(port: number): string[] {
+function getLocalIpv4Urls(port: number, token: string): string[] {
+  const query = `/?token=${encodeURIComponent(token)}`
   const interfaces = networkInterfaces()
   const urls: string[] = []
   for (const entries of Object.values(interfaces)) {
     if (!entries) continue
     for (const info of entries) {
       if (info.family === 'IPv4' && !info.internal && !info.address.startsWith('169.254.')) {
-        urls.push(`http://${info.address}:${port}`)
+        urls.push(`http://${info.address}:${port}${query}`)
       }
     }
   }
-  urls.push(`http://127.0.0.1:${port}`)
+  urls.push(`http://127.0.0.1:${port}${query}`)
   return urls
 }
 
@@ -279,7 +335,8 @@ const REMOTE_HTML = `<!doctype html>
   </div>
   <script>
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(proto + '//' + location.host);
+    const token = new URLSearchParams(location.search).get('token') || '';
+    const ws = new WebSocket(proto + '//' + location.host + '/?token=' + encodeURIComponent(token));
     const send = (cmd) => ws.readyState === 1 && ws.send(JSON.stringify(cmd));
     let currentState = null;
 

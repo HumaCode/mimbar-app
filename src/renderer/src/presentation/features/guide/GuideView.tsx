@@ -252,9 +252,10 @@ export function GuideView() {
                 </h4>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--mimbar-text-muted)]">
                   Buka tab <strong>Pengaturan → Kontrol Jarak Jauh</strong>, klik{' '}
-                  <strong>Aktifkan Remote</strong>, lalu buka alamat IP (port <code>4120</code>) di
-                  browser HP yang terhubung ke Wi-Fi yang sama untuk mengganti slot, halaman PDF,
-                  musik, dan volume dari jauh.
+                  <strong>Aktifkan Remote</strong>, lalu buka URL lengkap yang ditampilkan (port{' '}
+                  <code>4120</code>, termasuk <code>?token=…</code>) di browser HP yang terhubung ke
+                  Wi-Fi yang sama untuk mengganti slot, halaman PDF, musik, dan volume dari jauh.
+                  Token berganti setiap kali remote diaktifkan ulang.
                 </p>
               </div>
             </div>

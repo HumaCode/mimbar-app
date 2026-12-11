@@ -70,6 +70,10 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
     nextVideoSeekSeq,
   } = ctx
 
+  // Mencegah slotId tak dikenal (mis. dari remote) menumpuk di cache ephemeral.
+  const hasSlot = (slotId: string): boolean =>
+    get().stage.slots.some((slot) => slot.id.value === slotId)
+
   return {
     selectSlot: (slotId) => {
       try {
@@ -398,6 +402,7 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
     },
 
     setSlotScroll: (slotId, leftRatio, topRatio) => {
+      if (!hasSlot(slotId) || !Number.isFinite(leftRatio) || !Number.isFinite(topRatio)) return
       const clampedLeft = Math.min(1, Math.max(0, leftRatio))
       const clampedTop = Math.min(1, Math.max(0, topRatio))
       const prev = slotScrollPositions[slotId]
@@ -441,6 +446,7 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
     },
 
     seekSlotVideo: (slotId, time) => {
+      if (!hasSlot(slotId)) return
       const safeTime = Math.max(0, Number.isFinite(time) ? time : 0)
       slotVideoSeeks[slotId] = { time: safeTime, seq: nextVideoSeekSeq() }
       const nextDto = buildDto(get().stage, get().customBackgroundUrl, get().desktopWallpaperUrl)
@@ -461,6 +467,7 @@ export function createSlotActions(ctx: StoreRuntimeContext): Pick<StageStoreStat
     },
 
     reportSlotVideoMetrics: (slotId, currentTime, duration) => {
+      if (!hasSlot(slotId)) return
       const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0
       const safeTime =
         Number.isFinite(currentTime) && currentTime >= 0
