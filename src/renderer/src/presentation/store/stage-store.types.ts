@@ -4,6 +4,7 @@ import type { AppContainer } from '../../composition-root'
 import type { Preset } from '../../domain/entities/preset'
 import type { Stage } from '../../domain/entities/stage'
 import type { LayoutMode } from '../../domain/services/layout-calculator'
+import type { RundownItem, RundownState } from './rundown-state'
 import type { BlankMode, ShowFeatures, ShowState, TickerSpeed } from './show-state'
 
 export interface AudioDeviceOption {
@@ -124,6 +125,18 @@ export interface StageStoreState {
   resetSpeakerTimer: () => void
   adjustSpeakerTimer: (deltaMinutes: number) => void
   setSpeakerShowOnOutput: (show: boolean) => void
+  /** Susunan acara: daftar sesi berurutan, masing-masing bisa memuat preset. */
+  rundown: RundownState
+  addRundownItem: (item: Partial<Omit<RundownItem, 'id'>> & { title: string }) => void
+  updateRundownItem: (id: string, patch: Partial<Omit<RundownItem, 'id'>>) => void
+  removeRundownItem: (id: string) => void
+  moveRundownItem: (id: string, delta: -1 | 1) => void
+  clearRundown: () => void
+  /** Pindah ke sesi tertentu (memuat presetnya bila ada); false bila preset gagal dimuat. */
+  goToRundownItem: (index: number) => Promise<boolean>
+  nextRundownItem: () => Promise<boolean>
+  previousRundownItem: () => Promise<boolean>
+  stopRundown: () => void
 }
 
 export type StoreSet = (

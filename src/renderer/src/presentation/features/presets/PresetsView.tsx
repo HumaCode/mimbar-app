@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStageStore } from '../../store/stage.store'
+import { RundownEditor } from '../rundown/Rundown'
 
 interface PresetsViewProps {
   onLoaded?: () => void
@@ -137,6 +138,8 @@ export function PresetsView({ onLoaded }: PresetsViewProps) {
             </ul>
           )}
         </div>
+
+        <RundownEditor />
       </div>
     </section>
   )

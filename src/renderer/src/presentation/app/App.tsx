@@ -216,7 +216,7 @@ function ControlApp() {
 
         {activeTab === 'panggung' && (
           <>
-            <StageBoard />
+            <StageBoard onEditRundown={() => setActiveTab('preset')} />
             <AudioDock />
           </>
         )}

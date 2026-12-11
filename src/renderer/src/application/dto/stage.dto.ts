@@ -73,6 +73,15 @@ export interface ShowStatusDto {
   speaker: { endsAt: number | null; remainingMs: number; durationMs: number }
 }
 
+/** Posisi susunan acara (rundown) untuk remote HP. */
+export interface RundownStatusDto {
+  total: number
+  /** -1 bila belum dimulai. */
+  index: number
+  current: { title: string; durationMin: number | null } | null
+  next: { title: string } | null
+}
+
 export interface StageDto {
   slots: SlotDto[]
   selectedSlotId: string
@@ -84,6 +93,7 @@ export interface StageDto {
   desktopBackgroundUrl?: string | null
   overlay?: OverlayDto
   showStatus?: ShowStatusDto
+  rundown?: RundownStatusDto
 }
 
 export function toStageDto(stage: Stage, layoutCalculator: LayoutCalculator): StageDto {

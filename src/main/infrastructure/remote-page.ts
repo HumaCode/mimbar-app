@@ -127,6 +127,11 @@ export const REMOTE_HTML = String.raw`<!doctype html>
   .page-num b { display: block; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
   .progress { height: 4px; border-radius: 99px; background: var(--line); margin-top: 12px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 0.3s; }
+  .rd-now { font-size: 16px; font-weight: 700; margin-top: 4px; }
+  .rd-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px; }
+  .rd-btns button { height: 52px; border-radius: 14px; font-weight: 700; background: var(--card-strong); border: 1px solid var(--line); }
+  .rd-btns button.main { background: var(--accent-strong); border-color: transparent; }
+  .rd-btns button:disabled { opacity: 0.4; }
   .wide-btn { width: 100%; height: 56px; margin-top: 12px; border-radius: 16px; font-weight: 700; font-size: 15px; background: var(--accent-strong); }
 
   /* Kartu slot */
@@ -251,6 +256,10 @@ export const REMOTE_HTML = String.raw`<!doctype html>
   </div>
 
   <section id="view-stage" class="view on">
+    <div id="rundownWrap" hidden>
+      <div class="section-title">Rundown acara</div>
+      <div id="rundown" class="card"></div>
+    </div>
     <div class="section-title">Tata letak</div>
     <div id="layouts" class="seg"></div>
     <div class="section-title">Materi terpilih</div>
@@ -432,8 +441,23 @@ export const REMOTE_HTML = String.raw`<!doctype html>
     }
     $('showBadge').hidden = !(st && (st.blank || st.freeze || st.countdownEndsAt || st.speaker.endsAt));
 
+    renderRundown(s.rundown || null);
     renderStage(s); renderShow(st); renderMusic(s.audioChannel);
     tick();
+  }
+
+  function renderRundown(rd) {
+    $('rundownWrap').hidden = !rd;
+    if (!rd) return;
+    var box = $('rundown'); box.textContent = '';
+    var started = rd.index >= 0;
+    box.appendChild(h('div', { class: 'muted', text: started ? 'Sesi ' + (rd.index + 1) + ' dari ' + rd.total : rd.total + ' sesi · belum dimulai' }));
+    box.appendChild(h('div', { class: 'rd-now truncate', text: rd.current ? rd.current.title + (rd.current.durationMin ? ' · ' + rd.current.durationMin + ' mnt' : '') : 'Siap memulai' }));
+    box.appendChild(h('div', { class: 'muted truncate', text: 'Berikutnya: ' + (rd.next ? rd.next.title : '— sesi terakhir') }));
+    box.appendChild(h('div', { class: 'rd-btns' }, [
+      h('button', { type: 'button', class: 'press', text: '‹', 'aria-label': 'Sesi sebelumnya', disabled: rd.index <= 0 ? 'disabled' : null, onclick: function () { send({ type: 'rundownPrevious' }, 'Kembali ke sesi sebelumnya'); buzz(20); } }),
+      h('button', { type: 'button', class: 'main press', text: started ? 'Sesi berikutnya ›' : 'Mulai rundown ›', disabled: rd.next ? null : 'disabled', onclick: function () { send({ type: 'rundownNext' }, rd.next ? 'Pindah ke: ' + rd.next.title : ''); buzz(20); } })
+    ]));
   }
 
   function renderStage(s) {

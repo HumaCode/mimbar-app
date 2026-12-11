@@ -350,6 +350,12 @@ export function createSystemActions(
           case 'setTickerVisible':
             if (features.ticker) get().setTickerVisible(cmd.visible)
             break
+          case 'rundownNext':
+            void get().nextRundownItem()
+            break
+          case 'rundownPrevious':
+            void get().previousRundownItem()
+            break
         }
       }
 

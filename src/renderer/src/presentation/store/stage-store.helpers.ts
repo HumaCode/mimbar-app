@@ -1,6 +1,7 @@
 import {
   toStageDto,
   type OverlayDto,
+  type RundownStatusDto,
   type ShowStatusDto,
   type StageDto,
 } from '../../application/dto/stage.dto'
@@ -44,6 +45,7 @@ export function buildStageDtoWithEphemeral(params: {
   slotVideoSeeks: Record<string, { time: number; seq: number }>
   overlay?: OverlayDto
   showStatus?: ShowStatusDto
+  rundown?: RundownStatusDto
 }): StageDto {
   const base = toStageDto(params.stage, params.layoutCalculator)
   return {
@@ -66,6 +68,7 @@ export function buildStageDtoWithEphemeral(params: {
     desktopBackgroundUrl: params.customBg ?? params.wallpaperBg ?? null,
     overlay: params.overlay,
     showStatus: params.showStatus,
+    rundown: params.rundown,
   }
 }
 

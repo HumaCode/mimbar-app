@@ -48,6 +48,8 @@ const remoteCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('countdownAdjust'), minutes: z.number().min(-60).max(60) }),
   z.object({ type: z.literal('countdownStop') }),
   z.object({ type: z.literal('setTickerVisible'), visible: z.boolean() }),
+  z.object({ type: z.literal('rundownNext') }),
+  z.object({ type: z.literal('rundownPrevious') }),
 ])
 
 /** Mengurai pesan mentah dari klien remote; null jika tidak valid. */

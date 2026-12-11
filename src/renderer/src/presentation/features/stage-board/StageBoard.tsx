@@ -1,6 +1,7 @@
 import { MAX_SLOTS } from '../../../domain/entities/stage'
 import type { LayoutMode } from '../../../domain/services/layout-calculator'
 import { useStageStore } from '../../store/stage.store'
+import { RundownBar } from '../rundown/Rundown'
 import { ShowControlsPanel } from '../show-controls/ShowControlsPanel'
 import { SlotCard } from '../slot-card/SlotCard'
 
@@ -11,7 +12,7 @@ const LAYOUT_OPTIONS: Array<{ value: LayoutMode; label: string }> = [
   { value: 'spotlight', label: 'Sorot Utama' },
 ]
 
-export function StageBoard() {
+export function StageBoard({ onEditRundown }: { onEditRundown?: () => void } = {}) {
   const slots = useStageStore((state) => state.dto.slots)
   const selectedSlotId = useStageStore((state) => state.dto.selectedSlotId)
   const layoutMode = useStageStore((state) => state.dto.layoutMode)
@@ -49,6 +50,8 @@ export function StageBoard() {
           ))}
         </div>
       </div>
+
+      <RundownBar onEdit={onEditRundown} />
 
       <ShowControlsPanel />
 

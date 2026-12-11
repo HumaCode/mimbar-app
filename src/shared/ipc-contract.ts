@@ -109,6 +109,9 @@ export type RemoteCommand =
   | { type: 'countdownAdjust'; minutes: number }
   | { type: 'countdownStop' }
   | { type: 'setTickerVisible'; visible: boolean }
+  // Susunan acara (rundown)
+  | { type: 'rundownNext' }
+  | { type: 'rundownPrevious' }
 
 export const IPC_CHANNELS = {
   APP_GET_VERSION: 'app:get-version',

@@ -31,9 +31,12 @@
 | **4 Mode Tata Letak & Transisi Halus** | **Layar Tunggal** (dengan efek _crossfade_ mulus antar layar), **Kolom Sejajar** ($N$ slot aktif = $N$ kolom sama lebar), **Grid** seimbang, dan **Sorot Utama** (1 slot utama besar + slot pendukung) tampil fullscreen penuh di proyektor.                                                                                                                                                                                |
 | **Musik Latar, Playlist & YouTube**    | Jalur **Musik Latar** terpisah (ikon piringan hitam berputar, bar durasi, **⏮ Ulang**, **Ulangi**, `setSinkId`) yang mendukung file audio lokal maupun **link YouTube** (audio tersembunyi + **⬇ Unduh Offline** non-blocking dengan auto-update `yt-dlp` agar bebas iklan & stabil offline).                                                                                                                               |
 | **Multi-Monitor & Mode Extend**        | Saat terhubung ke proyektor/HDMI (mode **Extend**), output tampil fullscreen bersih di proyektor sementara laptop tetap menampilkan Papan Kontrol.                                                                                                                                                                                                                                                                          |
-| **Latar Belakang Saat Slot Kosong**    | Otomatis menampilkan wallpaper desktop **Windows & Linux** (GNOME, Cinnamon, MATE, XFCE, KDE) atau gambar latar kustom HD maupun **video banner bergerak (MP4/WebM, loop tanpa suara)**, lengkap dengan tombol **Muat ulang wallpaper** dan **Reset**.                                                                                                                                                                      |
-| **Preset, File Unduhan & Panduan**     | Simpan/muat ulang preset dalam JSON, kelola hasil unduhan di menu **File Unduhan** (folder otomatis per preset, **Preview**, **Download** salinan, & **Hapus**), serta menu **Cara Penggunaan** interaktif di dalam aplikasi.                                                                                                                                                                                               |
-| **Remote Control via HP (Wi-Fi/LAN)**  | Server HTTP + WebSocket lokal bawaan (`port 4120`) dengan tombol **Salin** URL di Pengaturan untuk mengontrol slot, PDF, musik latar, volume, dan output dari browser HP di jaringan yang sama.                                                                                                                                                                                                                             |
+| **Latar Belakang Saat Slot Kosong**    | Otomatis menampilkan wallpaper desktop **Windows & Linux** (GNOME, Cinnamon, MATE, XFCE, KDE) atau gambar latar kustom HD maupun **video banner bergerak (MP4/WebM, loop tanpa suara)**, bisa **diseret (drag & drop)** ke kotak pratinjau, lengkap dengan tombol **Muat ulang wallpaper** dan **Reset**.                                                                                                                   |
+| **Preset, File Unduhan & Panduan**     | Simpan/muat preset dalam JSON — kini **ikut menyimpan pengaturan tayangan** (teks berjalan, label hitung mundur, durasi timer, mode Blank) tanpa ikut menayangkannya. Kelola hasil unduhan di menu **File Unduhan** (folder per preset, **Preview**, **Download**, **Hapus**), serta menu **Cara Penggunaan** interaktif (checklist persiapan, simulator, penjelajah pintasan, FAQ).                                        |
+| **Remote Control via HP (Wi-Fi/LAN)**  | Server HTTP + WebSocket lokal (`port 4120`) dengan **QR code** dan **token akses** di Pengaturan. Tampilan HP modern (tab **Panggung / Tayangan / Musik**) untuk slot, halaman PDF, tata letak, **BLANK/FREEZE**, timer, hitung mundur, teks berjalan, rundown, dan musik latar.                                                                                                                                            |
+| **Rundown Acara**                      | Susun urutan sesi (judul, preset, durasi, catatan operator). Tombol **Sesi berikutnya** memuat preset sesi itu secara otomatis dan menyetel durasi timer pembicara — bisa juga dari HP.                                                                                                                                                                                                                                     |
+| **Fitur Tayangan (Opsional)**          | Bisa diaktifkan satu per satu di Pengaturan: **Teks Berjalan** (isi & kecepatan bisa diubah), **Hitung Mundur**, **Timer Pembicara** (bisa tampil di proyektor), dan **Blank / Freeze** layar darurat.                                                                                                                                                                                                                      |
+| **Drag & Drop**                        | Seret file materi ke kartu slot, file audio (bisa banyak sekaligus) ke bar **Musik Latar**, dan gambar/video ke kotak latar di Pengaturan. Tombol **Kosongkan** membersihkan materi tanpa menghapus slotnya.                                                                                                                                                                                                                |
 | **Keamanan & Offline Utama**           | `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, CSP ketat, worker PDF lokal (`pdfjs-dist`), protokol `media://` terbatas, serta server loopback internal (`127.0.0.1`) di mode produksi agar embed YouTube tetap berjalan lancar.                                                                                                                                                                      |
 
 ---
@@ -169,6 +172,9 @@ pnpm dev
 > pnpm approve-builds --all -y
 > ```
 
+> [!IMPORTANT]
+> Perubahan pada proses **main** atau **preload** (misalnya IPC baru, server remote) baru berlaku setelah `pnpm dev` dihentikan lalu dijalankan ulang. Untuk remote HP, pindai ulang QR code setelah restart karena token berganti.
+
 ### 2. Verifikasi Kualitas Kode & Pengujian
 
 ```bash
@@ -190,16 +196,18 @@ pnpm build         # Build produksi main, preload, dan renderer
 
 ## ⌨️ Pintasan Keyboard
 
-| Tombol          | Fungsi                                                        |
-| --------------- | ------------------------------------------------------------- |
-| `1` – `6`       | Aktifkan / nonaktifkan slot ke-1 sampai ke-6                  |
-| `N`             | Putar / jeda musik latar                                      |
-| `Spasi`         | Putar / jeda video pada slot terpilih                         |
-| `↑` / `↓`       | Naikkan / turunkan volume video slot terpilih (±5%)           |
-| `←` / `→`       | Pindah halaman PDF sebelumnya / berikutnya pada slot terpilih |
-| `+` / `−` / `0` | Perbesar, perkecil, atau reset tampilan slot ke 100%          |
-| `F`             | Buka / tutup layar output                                     |
-| `Esc`           | Tutup layar output                                            |
+| Tombol          | Fungsi                                                         |
+| --------------- | -------------------------------------------------------------- |
+| `1` – `6`       | Aktifkan / nonaktifkan slot ke-1 sampai ke-6                   |
+| `N`             | Putar / jeda musik latar                                       |
+| `Spasi`         | Putar / jeda video pada slot terpilih                          |
+| `↑` / `↓`       | Naikkan / turunkan volume video slot terpilih (±5%)            |
+| `←` / `→`       | Pindah halaman PDF sebelumnya / berikutnya pada slot terpilih  |
+| `+` / `−` / `0` | Perbesar, perkecil, atau reset tampilan slot ke 100%           |
+| `F`             | Buka / tutup layar output                                      |
+| `B`             | Blank — tutup layar output (bila fitur Blank/Freeze aktif)     |
+| `Z`             | Freeze — tahan tampilan output (bila fitur Blank/Freeze aktif) |
+| `Esc`           | Tutup layar output                                             |
 
 ---
 
@@ -242,7 +250,10 @@ mimbar/
 │  │     ├─ media-link-service.ts     # Router link & pengunduh video YouTube HD / TikTok / IG
 │  │     ├─ media-protocol.ts         # Protokol khusus media:// dengan allowlist & HTTP Range
 │  │     ├─ preset-file-store.ts      # Penyimpanan preset JSON tervalidasi Zod
-│  │     ├─ remote-server.ts          # Server HTTP + WebSocket lokal untuk kontrol dari HP
+│  │     ├─ output-background-store.ts # Penyimpanan latar output (gambar/video) yang bertahan setelah restart
+│  │     ├─ remote-command-schema.ts  # Validasi Zod untuk perintah dari remote HP
+│  │     ├─ remote-page.ts            # Halaman web remote HP (tanpa dependensi luar)
+│  │     ├─ remote-server.ts          # Server HTTP + WebSocket lokal (token akses) untuk kontrol dari HP
 │  │     ├─ renderer-server.ts        # Server loopback internal 127.0.0.1 untuk renderer produksi
 │  │     └─ youtube-service.ts        # Pengambil info & pengelola yt-dlp / ffmpeg statis
 │  ├─ preload/
